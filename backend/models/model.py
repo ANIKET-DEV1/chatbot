@@ -1,43 +1,70 @@
 from typing import Optional
-import uuid
-import enum
-from datetime import datetime
+import uuid,enum
+from datetime import datetime, timezone
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import func, Text, String, Integer, ForeignKey, Boolean, UUID,Enum
+from sqlalchemy import Text, String, ForeignKey, UUID, DateTime, JSON,Enum
 from ..database.database import Base
+
+class MessageRole(str, enum.Enum):
+    USER = "user"
+    ASSISTANT = "assistant"
+    SYSTEM = "system"
+    TOOL = "tool"
+
+def utc_now():
+    return datetime.now(timezone.utc)
+
 
 class User(Base):
     __tablename__ = "users"
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), 
-        primary_key=True, 
-        default=uuid.uuid4
-        )
-    username: Mapped[str] = mapped_column(
-        String(20), 
-        unique=True, 
-        nullable=False
-        )
-    email: Mapped[str] = mapped_column(
-        Text, 
-        unique=True, 
-        nullable=False
-        )
-    password: Mapped[str] = mapped_column(
-        Text, 
-        nullable=False
-        )
 
-class Threads(Base):
-    __tablename__="threads"
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
-    user_id:Mapped[uuid.UUID]=mapped_column(uuid.UUID,ForeignKey('users.id',ondelete="CASCADE"),nullable=False)
-    title: Mapped[str]=mapped_column(nullable=False)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    username: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
+    email: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    password: Mapped[str] = mapped_column(Text, nullable=False)
+
+    # 1 User -> Many Threads
+    threads: Mapped[list["Thread"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+
+class Thread(Base):
+    __tablename__ = "threads"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    title: Mapped[str] = mapped_column(String(255), default="New Chat", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
+
+    # Many Threads -> 1 User
+    user: Mapped["User"] = relationship(back_populates="threads")
+
+    # 1 Thread -> Many Messages
+    messages: Mapped[list["Message"]] = relationship(
+        back_populates="thread",
+        cascade="all, delete-orphan",
+        order_by="Message.created_at",
+    )
+
 
 class Message(Base):
-    __tablename__="messages"
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
-    thread_id: Mapped[uuid.UUID]=mapped_column(UUID(as_uuid=True),ForeignKey("threads.id", ondelete="CASCADE"),nullable=False)
-    role:Mapped[str]=mapped_column(nullable=False)
-    content: Mapped[str]=mapped_column(nullable=False)
-    checkpoint:Mapped[str]=mapped_column(nullable=False)
+    __tablename__ = "messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    thread_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("threads.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    role: Mapped[MessageRole] = mapped_column(Enum(MessageRole, native_enum=False),
+        nullable=False,) 
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    checkpoint: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    meta: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)
+
+    # Many Messages -> 1 Thread
+    thread: Mapped["Thread"] = relationship(back_populates="messages")

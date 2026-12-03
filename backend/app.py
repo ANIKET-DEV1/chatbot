@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-
+from models.model import Base
 app= FastAPI()
 
 @app.get('/')
