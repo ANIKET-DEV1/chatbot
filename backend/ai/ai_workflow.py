@@ -3,15 +3,18 @@ from langchain_core.messages import BaseMessage,HumanMessage
 from langchain_ollama import ChatOllama
 from pydantic import BaseModel
 from typing import Annotated
-# from langgraph. import add_messages
+from ..config.config import get_app
+setting=get_app()
 class chatState(BaseModel):
     message:Annotated[list[BaseMessage],add_messages]
 
+CONFIG={"configurable": {"thread_id": "1"}}
+
 llm=model1 = ChatOllama(
-    model="llama3.2",
-    base_url="http://localhost:11434",
-    temperature=0.75,
+    model=setting.MODEL,
+    base_url=setting.MODEL_URL,
 )
+
 def chatbot(chatState):
     response = llm.invoke(chatState.message)
     return {'message':[response]}
@@ -22,8 +25,9 @@ graph.add_node("chatbot",chatbot)
 
 graph.add_edge(START,'chatbot')
 graph.add_edge('chatbot',END)
-
-workflow=graph.compile()
+from langgraph.checkpoint.memory import InMemorySaver
+checkpointer=InMemorySaver()
+workflow=graph.compile(checkpointer=checkpointer)
 initial_message={
     'message':[HumanMessage("Hello")]
 }
