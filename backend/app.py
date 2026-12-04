@@ -19,6 +19,7 @@ def home(request:Request):
       "username":"Awsm"
    }
    )
+
 @app.post('/api_ai')
 async def chat(input:str,response:StreamingResponse):
    async def sse_generator():
