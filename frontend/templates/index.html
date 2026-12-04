@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chat</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; }
+    #chat { border: 1px solid #ddd; border-radius: 10px; padding: 16px; height: 420px; overflow-y: auto; margin-bottom: 12px; }
+    .msg { margin-bottom: 10px; white-space: pre-wrap; line-height: 1.5; }
+    .user { font-weight: 600; color: #1d4ed8; }
+    .ai { color: #111827; }
+    .input-row { display: flex; gap: 8px; }
+    .in-user { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 8px; }
+    .btn { padding: 10px 18px; border: none; border-radius: 8px; background: #1d4ed8; color: #fff; cursor: pointer; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <h3>Hello {{ username }}</h3>
+  <div id="chat"></div>
+
+  <div class="input-row">
+    <input type="text" class="in-user" placeholder="Type a message..." />
+    <button class="btn">Send</button>
+  </div>
+
+  <script>
+    const sendBtn = document.querySelector(".btn");
+    const userInput = document.querySelector(".in-user");
+    const chatbox = document.querySelector("#chat");
+
+    async function sendMessage() {
+      const userValue = userInput.value.trim();
+      if (!userValue) return;
+
+      const userDiv = document.createElement("div");
+      userDiv.className = "msg user";
+      userDiv.textContent = `You: ${userValue}`;
+      chatbox.appendChild(userDiv);
+      userInput.value = "";
+      sendBtn.disabled = true;
+
+      const aiBubble = document.createElement("div");
+      aiBubble.className = "msg ai";
+      aiBubble.textContent = "AI: ";
+      chatbox.appendChild(aiBubble);
+
+      try {
+        const response = await fetch(`/api_ai?input=${encodeURIComponent(userValue)}`, {
+          method: "POST",
+        });
+
+        if (!response.ok) {
+          throw new Error(`Server error: ${response.status}`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop();
+          
+          for (const line of lines) {
+            if (line.startsWith("data: ") && !line.includes("[DONE]")) {
+              const { token } = JSON.parse(line.slice(6));
+              aiBubble.textContent += token;
+              chatbox.scrollTop = chatbox.scrollHeight;
+            }
+          }
+        }
+      } catch (error) {
+        aiBubble.textContent += `[Error: ${error.message}]`;
+      } finally {
+        sendBtn.disabled = false;
+        userInput.focus();
+      }
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+    userInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+  </script>
+</body>
+</html>
