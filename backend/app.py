@@ -1,13 +1,26 @@
 from fastapi import FastAPI,Response,Request
+from contextlib import asynccontextmanager
 from fastapi.responses import StreamingResponse 
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from database.database import engine,Base
 from pathlib import Path
 import json
 from config import deps
 from ai.ai_workflow import call_ai
+from models import model
+from router.auth_api import auth
 
-app= FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    yield
+
+app = FastAPI(lifespan=lifespan)
+
+app.include_router(auth)
+
 templates = Jinja2Templates(directory=deps.APP_DIR / "frontend/templates")
 @app.get('/')
 def home(request:Request):

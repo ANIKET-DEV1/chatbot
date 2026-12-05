@@ -3,7 +3,7 @@ import uuid,enum
 from datetime import datetime, timezone
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Text, String, ForeignKey, UUID, DateTime, JSON,Enum
-from ..database.database import Base
+from database.database import Base
 
 class MessageRole(str, enum.Enum):
     USER = "user"

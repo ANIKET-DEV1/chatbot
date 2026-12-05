@@ -9,7 +9,7 @@ class BaseSchema(BaseModel):
     
 class User(BaseModel):
     username: str = Field(..., min_length=2, max_length=20, description="Username")
-    email: EmailStr = Field(...,)
+    email: EmailStr = Field(...)
     
 class UserCreate(User):
     password: SecretStr = Field(..., min_length=8, max_length=100) 
@@ -21,7 +21,7 @@ class UserCreate(User):
         if pw != confirm_pw:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                                 detail="Password Doesn't match")
-    
+        return self
 class UserLogin(BaseModel):
     username: str = Field(..., min_length=2, max_length=20, description="Username")
     password: SecretStr = Field(..., min_length=8, max_length=100) 
