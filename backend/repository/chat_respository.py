@@ -4,9 +4,9 @@ import uuid
 from fastapi import status,HTTPException
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from models import model as models
-from backend.schemas import chat_schemas  
+from schemas.chat_schemas import MessageIn,ThreadOut
 
-async def add_new_thread(db:AsyncSession,user_id:uuid,thread_id:uuid.UUID,):
+async def add_new_thread(db:AsyncSession,user_id:uuid.UUID,thread_id:uuid.UUID,thread_title:str):
     try:
         valid_data=await db.execute(
             select(models.User).where(
@@ -15,16 +15,47 @@ async def add_new_thread(db:AsyncSession,user_id:uuid,thread_id:uuid.UUID,):
         user=valid_data.scalar()
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="")
-        thread  =models.Thread(
+        thread = models.Thread(
             user_id=user_id,
-            title="New Chat"
+            thread_id=thread_id,
+            title=thread_title
         )
         db.add(thread)
         await db.commit()
-        await db.refresh(thread )
+        await db.refresh(thread)
 
-        thread_id = str(thread.id)
-        return thread_id
+        return {
+            "t-id":thread_id,
+            "title":thread_title
+            }
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=f"Error: {e}")
-        
+
+async def store_message(db:AsyncSession ,message_input:MessageIn,user_id:uuid.UUID):
+    try:
+            valid_data=await db.execute(
+                select(models.Thread).where(
+                    models.Thread.user_id == user_id |
+                    message_input.thread_id==models.Thread.id
+                ))
+            thread=valid_data.scalar()
+            if not thread:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="")
+            message = models.Message(
+                thread_id=message_input.thread_id,
+                role=message_input.role,
+                content=message_input.content,
+                checkpoint=message_input.checkpoint
+            )
+            db.add(message)
+            await db.commit()
+            await db.refresh(message)
+    
+            return {
+                 "message_id":message.id,
+                 "content":message.content,
+                 "checkpoint":message.checkpoint,
+                 "create_at":message.created_at
+            }
+    except Exception as e:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=f"Error: {e}")

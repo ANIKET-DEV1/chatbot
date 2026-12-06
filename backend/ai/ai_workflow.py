@@ -5,10 +5,16 @@ from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel
 from typing import Annotated
 from config.config import get_app
+from models.model import MessageRole
 import uuid
 settings=get_app()
 SYSTEM_PROMPT = SystemMessage(content="You are a helpful, concise AI assistant.")
-
+LANGCHAIN_ROLE_MAP = {
+    "human": MessageRole.USER,
+    "ai": MessageRole.ASSISTANT,
+    "system": MessageRole.SYSTEM,
+    "tool": MessageRole.TOOL,
+}
 class ChatState(BaseModel):
     message:Annotated[list[BaseMessage],add_messages]
     summary:str=" "
@@ -57,7 +63,7 @@ def build_graph() -> StateGraph:
 
 
 
-async def chat_reposnse(workflow: CompiledStateGraph,
+async def chat_reponse(workflow: CompiledStateGraph,
                         user_message:str, 
                         thread_id:uuid.UUID | str):
     config = {"configurable": {"thread_id": str(thread_id)}}

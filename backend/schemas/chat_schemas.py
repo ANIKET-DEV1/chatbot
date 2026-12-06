@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
-import uuid
+import uuid,enum
+from models.model import MessageRole
 
 
 class StreamEvent(BaseModel):
@@ -8,23 +9,27 @@ class StreamEvent(BaseModel):
     content: str = Field(default="")
     thread_id: uuid.UUID
 
-
 class UserInput(BaseModel):
     message: str = Field(..., min_length=1)
-
 
 class ThreadOut(BaseModel):
     id: uuid.UUID
     title: str
-
     model_config = {"from_attributes": True}
-
 
 class MessageOut(BaseModel):
     id: uuid.UUID
-    role: str
+    role: MessageRole 
     content: str
-
+    checkpoint: Optional[str] = None
     model_config = {"from_attributes": True}
+
+class MessageIn(BaseModel):
+    thread_id:uuid.UUID
+    role: MessageRole 
+    content: str = Field(..., min_length=1, max_length=2000)
+    checkpoint: Optional[str] = None
+    model_config = {"from_attributes": True}
+
 class TitleOutput(BaseModel):
     title: str = Field(description="3 to 6 word title, no punctuation")
