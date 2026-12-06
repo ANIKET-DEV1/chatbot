@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from models import model as models
 from backend.schemas import chat_schemas  
 
-async def add_new_thread(db:AsyncSession,user_id:uuid):
+async def add_new_thread(db:AsyncSession,user_id:uuid,thread_id:uuid.UUID,):
     try:
         valid_data=await db.execute(
             select(models.User).where(
@@ -19,7 +19,7 @@ async def add_new_thread(db:AsyncSession,user_id:uuid):
             user_id=user_id,
             title="New Chat"
         )
-        db.add(thread )
+        db.add(thread)
         await db.commit()
         await db.refresh(thread )
 

@@ -1,5 +1,5 @@
 from langgraph.graph import START,END,StateGraph,add_messages
-from langchain_core.messages import BaseMessage,HumanMessage,SystemMessage,trim_messages,AIMessageChunk
+from langchain_core.messages import BaseMessage,HumanMessage,SystemMessage,trim_messages,AIMessageChunk,RemoveMessage
 from langchain_ollama import ChatOllama
 from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel
@@ -11,29 +11,47 @@ SYSTEM_PROMPT = SystemMessage(content="You are a helpful, concise AI assistant."
 
 class ChatState(BaseModel):
     message:Annotated[list[BaseMessage],add_messages]
+    summary:str=" "
 
 def get_llm()-> ChatOllama:
     return ChatOllama(
         model=settings.MODEL,
         base_url=settings.MODEL_URL,
     )
+
 llm=get_llm()
 
 def chatbot(state:ChatState) -> dict[str, list[BaseMessage]]:
     trimmed = trim_messages(
-        state.messages,
-        max_tokens=4000,
+        state.message,
+        max_tokens=20,
         strategy="last",
-        token_counter=len, 
+        token_counter=len,
+        include_system=True, 
         allow_partial=False,
     )
     response = llm.ainvoke(SYSTEM_PROMPT,*trimmed)
     return {'message':[response]}
+def should_summarize(state: ChatState):
+    return "summarize" if len(state.message) > 20 else END
+async def summarize_states(state: ChatState):
+    to_summarize = state.message[:-10]
+    prompt=(
+        f"Current summary:\n{state.summary}\n\nExtend this summary with the new messages above."
+        if state.summary
+        else "Create a concise summary of the conversation above." 
+    )
+    response= await llm.ainvoke([*to_summarize, HumanMessage(content=prompt)])
+
+    delete_messages = [RemoveMessage(id=m.id) for m in to_summarize if m.id]
+    return {"summary": response.content, "messages": delete_messages}
 
 def build_graph() -> StateGraph:
     graph = StateGraph(ChatState)
     graph.add_node("chatbot", chatbot)
+    graph.add_node("summarize", summarize_states)
     graph.add_edge(START, "chatbot")
+    graph.add_conditional_edges("chatbot",should_summarize,{"summarize":"summarize",END:END})
     graph.add_edge("chatbot", END)
     return graph
 
