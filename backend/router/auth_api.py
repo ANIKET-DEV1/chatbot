@@ -5,7 +5,7 @@ from security import jwt_handler as jwthandler
 from backend.repository.auth_repository import login_user,register_user
 from sqlalchemy.ext.asyncio import  AsyncSession
 from database.session import get_db
-auth = APIRouter(prefix="/auth", tags=["Authentication"])
+auth = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
 @auth.post("/login")

@@ -1,40 +1,58 @@
 from langgraph.graph import START,END,StateGraph,add_messages
-from langchain_core.messages import BaseMessage,HumanMessage
+from langchain_core.messages import BaseMessage,HumanMessage,SystemMessage,trim_messages,AIMessageChunk
 from langchain_ollama import ChatOllama
+from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel
 from typing import Annotated
 from config.config import get_app
-setting=get_app()
-class chatState(BaseModel):
+import uuid
+settings=get_app()
+SYSTEM_PROMPT = SystemMessage(content="You are a helpful, concise AI assistant.")
+
+class ChatState(BaseModel):
     message:Annotated[list[BaseMessage],add_messages]
 
-CONFIG={"configurable": {"thread_id": "1"}}
+def get_llm()-> ChatOllama:
+    return ChatOllama(
+        model=settings.MODEL,
+        base_url=settings.MODEL_URL,
+    )
+llm=get_llm()
 
-llm=model1 = ChatOllama(
-    model=setting.MODEL,
-    base_url=setting.MODEL_URL,
-)
-
-def chatbot(chatState):
-    response = llm.invoke(chatState.message)
+def chatbot(state:ChatState) -> dict[str, list[BaseMessage]]:
+    trimmed = trim_messages(
+        state.messages,
+        max_tokens=4000,
+        strategy="last",
+        token_counter=len, 
+        allow_partial=False,
+    )
+    response = llm.ainvoke(SYSTEM_PROMPT,*trimmed)
     return {'message':[response]}
 
-graph=StateGraph(chatState)
+def build_graph() -> StateGraph:
+    graph = StateGraph(ChatState)
+    graph.add_node("chatbot", chatbot)
+    graph.add_edge(START, "chatbot")
+    graph.add_edge("chatbot", END)
+    return graph
 
-graph.add_node("chatbot",chatbot)
 
-graph.add_edge(START,'chatbot')
-graph.add_edge('chatbot',END)
 
-from langgraph.checkpoint.memory import InMemorySaver
-checkpointer=InMemorySaver()
-
-workflow=graph.compile(checkpointer=checkpointer)
-
-async def call_ai(input:str):
-    initial_message={
-    'message':[HumanMessage(input)]
-    }
-    async for message_chunk,metadata in workflow.astream(input=initial_message,config=CONFIG,stream_mode='messages'):
-        if message_chunk.content:
-            yield message_chunk.content 
+async def chat_reposnse(workflow: CompiledStateGraph,
+                        user_message:str, 
+                        thread_id:uuid.UUID | str):
+    config = {"configurable": {"thread_id": str(thread_id)}}
+    initial_state = {"messages": [HumanMessage(content=user_message)]}
+    
+    async for chunk,metadata in workflow.astream(
+        input=initial_state,
+        config=config,
+        stream_mode='messages'
+        ):
+        if (
+            metadata.get("langgraph_node") == "chatbot"
+            and isinstance(chunk, AIMessageChunk)
+            and chunk.content
+            ):
+                yield str(chunk.content) 
