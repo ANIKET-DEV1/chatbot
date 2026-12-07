@@ -16,8 +16,8 @@ LANGCHAIN_ROLE_MAP = {
     "tool": MessageRole.TOOL,
 }
 class ChatState(BaseModel):
-    message:Annotated[list[BaseMessage],add_messages]
-    summary:str=" "
+    messages: Annotated[list[BaseMessage], add_messages]
+    summary: str = ""
 
 def get_llm()-> ChatOllama:
     return ChatOllama(
@@ -27,21 +27,23 @@ def get_llm()-> ChatOllama:
 
 llm=get_llm()
 
-def chatbot(state:ChatState) -> dict[str, list[BaseMessage]]:
+async def chatbot(state:ChatState) -> dict[str, list[BaseMessage]]:
     trimmed = trim_messages(
-        state.message,
+        state.messages,
         max_tokens=20,
         strategy="last",
         token_counter=len,
         include_system=True, 
         allow_partial=False,
     )
-    response = llm.ainvoke(SYSTEM_PROMPT,*trimmed)
-    return {'message':[response]}
-def should_summarize(state: ChatState):
-    return "summarize" if len(state.message) > 20 else END
+    response = await llm.ainvoke([SYSTEM_PROMPT, *trimmed])
+    return {'messages': [response]}
+
+async def should_summarize(state: ChatState):
+    return "summarize" if len(state.messages) > 20 else END
+
 async def summarize_states(state: ChatState):
-    to_summarize = state.message[:-10]
+    to_summarize = state.messages[:-10]
     prompt=(
         f"Current summary:\n{state.summary}\n\nExtend this summary with the new messages above."
         if state.summary
@@ -58,7 +60,7 @@ def build_graph() -> StateGraph:
     graph.add_node("summarize", summarize_states)
     graph.add_edge(START, "chatbot")
     graph.add_conditional_edges("chatbot",should_summarize,{"summarize":"summarize",END:END})
-    graph.add_edge("chatbot", END)
+    graph.add_edge("summarize", END)
     return graph
 
 
@@ -74,9 +76,17 @@ async def chat_reponse(workflow: CompiledStateGraph,
         config=config,
         stream_mode='messages'
         ):
-        if (
-            metadata.get("langgraph_node") == "chatbot"
-            and isinstance(chunk, AIMessageChunk)
-            and chunk.content
+        if (metadata.get("langgraph_node") == "chatbot" 
+            and isinstance(chunk, AIMessageChunk) and chunk.content
             ):
-                yield str(chunk.content) 
+                yield {
+                    "checkpoint_id": None,
+                    "token": str(chunk.content)
+                }
+
+    snapshot = await workflow.aget_state(config)
+    checkpoint_id = snapshot.config["configurable"].get("checkpoint_id")
+    yield {
+        "checkpoint_id": str(checkpoint_id) if checkpoint_id else None,
+        "token": ""
+    }

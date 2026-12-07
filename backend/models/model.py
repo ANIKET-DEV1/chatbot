@@ -63,7 +63,6 @@ class Message(Base):
         nullable=False,) 
     content: Mapped[str] = mapped_column(Text, nullable=False)
     checkpoint: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    meta: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)
 
     # Many Messages -> 1 Thread

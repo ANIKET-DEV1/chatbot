@@ -19,10 +19,9 @@ from router.conversation_api import chat
 async def lifespan(app: FastAPI):
    async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-   yield
    async with AsyncSqliteSaver.from_conn_string(str(deps.APP_DIR / "checkpoint.db")) as checkpointer:
         app.state.workflow = build_graph().compile(checkpointer=checkpointer)
-   yield
+        yield
 
 
 app = FastAPI(lifespan=lifespan)
