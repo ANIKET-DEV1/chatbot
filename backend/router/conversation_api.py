@@ -1,20 +1,35 @@
 from fastapi import APIRouter, Depends, HTTPException,Request, Response,status
 from fastapi.responses import StreamingResponse
+from datetime import datetime
 from backend.schemas.chat_schemas import UserInput,MessageIn,StreamEvent,MessageRole
 from langgraph.graph.state import CompiledStateGraph
 from config.deps import get_current_user
 from ai.title_generator import get_title
 from ai.ai_workflow import chat_reponse
-from backend.repository.chat_respository import add_new_thread,store_message
+from backend.repository.chat_respository import add_new_thread,store_message,load_message
 from sqlalchemy.ext.asyncio import  AsyncSession
 from database.session import get_db
 from database.database import AsyncSessionLocal
 import uuid,json
 chat = APIRouter(prefix="/api/model", tags=["Convesation_handle"])
 
-@chat.post("/chat/{thread_id}")
-async def load_chat(thread_id: uuid.UUID, user_uuid=Depends(get_current_user)):
+@chat.get("/chat/{thread_id}")
+async def load_chat(thread_id: uuid.UUID,
+                    before:datetime | None = None,
+                    db: AsyncSession =Depends(get_db),
+                    user_id:uuid.UUID=Depends(get_current_user)):
+    data= await load_message(db=db,thread_id=thread_id,user_id=user_id,before=before)
+    
+    return data
+
+@chat.post("/chat/send/{thread_id}")
+async def continue_chat(thread_id: uuid.UUID,
+                        content:str,
+                        db: AsyncSession =Depends(get_db),
+                        user_id:uuid.UUID=Depends(get_current_user)):
     pass
+
+
 
 
 @chat.post("/chat")
