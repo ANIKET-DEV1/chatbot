@@ -24,13 +24,52 @@ async def load_chat(thread_id: uuid.UUID,
 
 @chat.post("/chat/send/{thread_id}")
 async def continue_chat(thread_id: uuid.UUID,
-                        content:str,
+                        request:Request,
+                        userInput:UserInput,
                         db: AsyncSession =Depends(get_db),
                         user_id:uuid.UUID=Depends(get_current_user)):
-    pass
+    message=MessageIn(
+        thread_id=thread_id,
+        role=userInput.role,
+        content=userInput.message,
+    )
+    Store_db= await store_message(
+        db=db,
+        message_input=message,
+        user_id=user_id
+    )
+    async def sse_generator():
+        full_response: list[str] = []
+        checkpoint_id = None
+        try :
+            async for reposne_data in chat_reponse(workflow=request.app.state.workflow,
+                                                   user_message=userInput.message,
+                                                   thread_id=thread_id):
+                if reposne_data.get("token"):
+                    full_response.append(reposne_data["token"])
+                    yield f"data: {StreamEvent(type='token', content=reposne_data['token'], thread_id=thread_id).model_dump_json()}\n\n"
+                if reposne_data.get("checkpoint_id"):
+                    checkpoint_id = reposne_data["checkpoint_id"]
+            yield f"data: {StreamEvent(type='done', content='', thread_id=thread_id).model_dump_json()}\n\n"
 
+        except Exception as e:
+            yield f"data: {StreamEvent(type='error', content=str(e), thread_id=thread_id).model_dump_json()}\n\n"
 
-
+        finally:
+            assistant_text = "".join(full_response).strip()
+            if assistant_text:
+                async with AsyncSessionLocal() as session:
+                    await store_message(
+                        db=session,
+                        message_input=MessageIn(
+                            thread_id=thread_id,
+                            role=MessageRole.ASSISTANT,
+                            content=assistant_text,
+                            checkpoint=checkpoint_id,
+                        ),
+                        user_id=user_id
+                    )
+    return StreamingResponse(sse_generator(), media_type="text/event-stream")
 
 @chat.post("/chat")
 async def new_chat(userInput:UserInput,

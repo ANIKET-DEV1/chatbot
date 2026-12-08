@@ -11,6 +11,7 @@ class StreamEvent(BaseModel):
 
 class UserInput(BaseModel):
     message: str = Field(..., min_length=1)
+    role: MessageRole | None = MessageRole.USER
 
 class ThreadOut(BaseModel):
     id: uuid.UUID
