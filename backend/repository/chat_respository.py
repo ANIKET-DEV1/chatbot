@@ -2,6 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import desc
 import uuid
+from datetime import datetime
 from fastapi import status,HTTPException
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from models import model as models
@@ -61,22 +62,33 @@ async def store_message(db:AsyncSession ,message_input:MessageIn,user_id:uuid.UU
     except Exception as e:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=f"Error: {e}")
 
-async def load_message(db:AsyncSession,thread_id:uuid.UUID,user_id:uuid.UUID):
+async def load_message(db:AsyncSession,thread_id:uuid.UUID,user_id:uuid.UUID, before: datetime|None = None):
     try:
-        result=await db.execute(
-                select(models.Message).where(
-                    (models.Message.thread_id == thread_id) &
-                    (models.Thread.user_id == user_id)).order_by(
-                         desc(models.Message.created_at)
-                         ).limit(31)
-                    )   
+        query=(select(models.Message)
+            .join(models.Thread, models.Message.thread_id == models.Thread.id)
+            .where(
+                (models.Message.thread_id == thread_id)
+                & (models.Thread.user_id == user_id)
+            )
+        )
+        if before is not None:
+            query = query.where(models.Message.created_at < before)
+
+        query = query.order_by(desc(models.Message.created_at)).limit(31)
+
+        result=await db.execute(query)  
         rows = result.scalars().all()
         has_more = len(rows) > 30
+
         messages = rows[:30][::-1]
-        return {"message":[MessageOut.model_validate(m) for m in messages],
-        "pagination":{
+
+        return {
+            "message":[MessageOut.model_validate(m) for m in messages],
+            "pagination":{
             "last_created_at":messages[0].created_at if messages else None,
             "has_more": has_more
-        }}
+            }
+        }
+    
     except Exception as e:
         raise  HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=f"Error: {e}")
