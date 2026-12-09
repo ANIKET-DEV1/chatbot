@@ -127,10 +127,10 @@ async def new_chat(userInput:UserInput,
                     )
     return StreamingResponse(sse_generator(), media_type="text/event-stream")
 
-@chat.get("/coversations")
+@chat.get("/conversation")
 async def load_conversation(user_id:uuid.UUID=Depends(get_current_user),db:AsyncSession=Depends(get_db)):
     data=await load_threads(db=db,user_id=user_id)
-    
+
     return data
          
     

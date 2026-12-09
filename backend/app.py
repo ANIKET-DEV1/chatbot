@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi.responses import StreamingResponse 
 from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
-
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.templating import Jinja2Templates
 from database.database import engine,Base
 from pathlib import Path
@@ -25,28 +25,21 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.middleware(
+    allow_origins="http://localhost:5173",         # Only allow requests from your trusted frontend list
+    allow_credentials=True,        # CRUCIAL: Must be True to accept & set HttpOnly JWT cookies
+    allow_methods=["*"],  # Specify exact HTTP actions allowed
+    allow_headers=["*"],  # Headers the frontend is allowed to send
+)
 
 app.include_router(auth)
 app.include_router(chat)
 
-templates = Jinja2Templates(directory=deps.APP_DIR / "frontend/templates")
+
 @app.get('/')
 def home(request:Request):
-
-   return templates.TemplateResponse(
-      name="index.html", 
-      request=request,
-      context={
-      "username":"Awsm"
+   return {
+       "message":"yo"
    }
-   )
 
-# @app.post('/api_ai')
-# async def chat(input:str,response:StreamingResponse):
-#    async def sse_generator():
-#          async for token in call_ai(input):
-#             yield f"data: {json.dumps({'token': token})}\n\n"
-#          yield "data: [DONE]\n\n"
-#    return StreamingResponse(content=sse_generator(),media_type="text/event-stream")
-   
 
