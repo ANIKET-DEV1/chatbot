@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import desc
+from sqlalchemy import desc,asc
 import uuid
 from datetime import datetime
 from fastapi import status,HTTPException
@@ -33,7 +33,9 @@ async def add_new_thread(db:AsyncSession,user_id:uuid.UUID,thread_id:uuid.UUID,t
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=f"Error: {e}")
 
-async def store_message(db:AsyncSession ,message_input:MessageIn,user_id:uuid.UUID):
+async def store_message(db:AsyncSession ,
+                        message_input:MessageIn,
+                        user_id:uuid.UUID):
     try:
             valid_data=await db.execute(
                 select(models.Thread).where(
@@ -62,7 +64,10 @@ async def store_message(db:AsyncSession ,message_input:MessageIn,user_id:uuid.UU
     except Exception as e:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=f"Error: {e}")
 
-async def load_message(db:AsyncSession,thread_id:uuid.UUID,user_id:uuid.UUID, before: datetime|None = None):
+async def load_message(db:AsyncSession,
+                       thread_id:uuid.UUID,
+                       user_id:uuid.UUID,
+                        before: datetime|None = None):
     try:
         query=(select(models.Message)
             .join(models.Thread, models.Message.thread_id == models.Thread.id)
@@ -92,3 +97,21 @@ async def load_message(db:AsyncSession,thread_id:uuid.UUID,user_id:uuid.UUID, be
     
     except Exception as e:
         raise  HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=f"Error: {e}")
+
+async def load_threads(db:AsyncSession,user_id:uuid.UUID):
+    try:
+        query=(select(models.Thread)
+               .where(models.Thread.user_id==user_id)
+               .order_by(asc(models.Thread.updated_at))
+        )
+        result=await db.execute(query)
+        rows = result.scalars().all()
+        if not rows:
+            return {'conversation':
+                0
+            }
+        return {'conversation':
+                [ThreadOut.model_validate(t) for t in rows]
+            }
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail=f"Error occured: {e}")
