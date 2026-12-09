@@ -6,7 +6,7 @@ from langgraph.graph.state import CompiledStateGraph
 from config.deps import get_current_user
 from ai.title_generator import get_title
 from ai.ai_workflow import chat_reponse
-from backend.repository.chat_respository import add_new_thread,store_message,load_message
+from backend.repository.chat_respository import add_new_thread,store_message,load_message,load_threads
 from sqlalchemy.ext.asyncio import  AsyncSession
 from database.session import get_db
 from database.database import AsyncSessionLocal
@@ -127,6 +127,11 @@ async def new_chat(userInput:UserInput,
                     )
     return StreamingResponse(sse_generator(), media_type="text/event-stream")
 
-     
+@chat.get("/coversations")
+async def load_conversation(user_id:uuid.UUID=Depends(get_current_user),db:AsyncSession=Depends(get_db)):
+    data=await load_threads(db=db,user_id=user_id)
+    
+    return data
+         
     
 

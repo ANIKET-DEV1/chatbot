@@ -102,7 +102,7 @@ async def load_threads(db:AsyncSession,user_id:uuid.UUID):
     try:
         query=(select(models.Thread)
                .where(models.Thread.user_id==user_id)
-               .order_by(asc(models.Thread.updated_at))
+               .order_by(desc(models.Thread.updated_at))
         )
         result=await db.execute(query)
         rows = result.scalars().all()
