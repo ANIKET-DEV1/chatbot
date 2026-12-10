@@ -8,15 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from security.jwt_handler import verify_token
 from database.session import get_db
 from models.model import User
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
-security= HTTPBearer()
 
 async def get_current_user(
-    request: Request,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ) -> User:
-    token = credentials.credentials
+    token=request.cookies.get("access_token")
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -22,7 +22,7 @@ async def login(
 
     jwthandler.set_auth_cookies(response, token_data)
 
-    return {"token": token_data}
+    return {"message": "Logged in"}
 
 
 @auth.post("/register", status_code=status.HTTP_201_CREATED)

@@ -53,8 +53,8 @@ def set_auth_cookies(response: Response, token: str) -> None:
         key="access_token",
         value=token,
         httponly=True,
-        secure=True,  
-        samesite="none", 
+        secure=False,  
+        samesite="lax", 
         max_age=system.ACCESS_TOKEN_EXPIRE_MINUTE * 60,
     )
 

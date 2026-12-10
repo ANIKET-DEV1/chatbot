@@ -1,5 +1,5 @@
 import apiClient from './baseApi';
-import type { UserInput, MessageOut,ThreadOut } from '../types/chat';
+import type { UserInput,LoadMessagesResponse } from '../types/chat';
 
 const aiSeviceAPi='/api/model'
 const chatService = {
@@ -9,11 +9,11 @@ const chatService = {
   },
 
   load_chat: async (thread_id:string) => {
-    const res = await apiClient.get(`${aiSeviceAPi}/chat/${thread_id}`);
+    const res = await apiClient.get<LoadMessagesResponse>(`${aiSeviceAPi}/chat/${thread_id}`);
     return res.data; 
   },
 
-  user_request: async (userInput:UserInput,thread_id:string) => {
+  user_request_message: async (userInput:UserInput,thread_id:string) => {
     const res = await apiClient.post(`${aiSeviceAPi}/chat/send/${thread_id}`,userInput);
     return res.data;
   },

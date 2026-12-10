@@ -17,7 +17,9 @@ export interface ThreadOut {
   id: string;
   title: string;
 }
-
+export interface LoadThread{
+  conversation?:[ThreadOut] 
+}
 
 export interface MessageOut {
   id: string;
