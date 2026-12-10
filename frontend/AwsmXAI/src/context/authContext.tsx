@@ -1,15 +1,7 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import authService from "../services/authService";
+import { useEffect, useState } from "react";
+import authService from "../service/authService";
 import type { LoginInput, UserResponse } from "../types/auth";
-
-interface AuthContextType {
-  user: UserResponse | null;
-  isLoading: boolean;
-  login: (credentials: LoginInput) => Promise<void>;
-  logout: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | null>(null);
+import { AuthContext } from "./useAuth";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserResponse | null>(null);
@@ -39,12 +31,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth(): AuthContextType {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error("useAuth must be used inside <AuthProvider>");
-  }
-  return ctx;
 }

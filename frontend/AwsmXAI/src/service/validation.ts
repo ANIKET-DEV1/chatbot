@@ -1,15 +1,15 @@
 export const USERNAME_RULES = [
-  { test: v => v.length >= 3 && v.length <= 20, msg: "3–20 characters" },
-  { test: v => /^[A-Za-z]/.test(v),             msg: "Must start with a letter" },
-  { test: v => /^[A-Za-z0-9_]+$/.test(v),       msg: "Letters, numbers, _ only" },
+  { test: (v: string) => v.length >= 3 && v.length <= 20, msg: "3–20 characters" },
+  { test: (v: string) => /^[A-Za-z]/.test(v),             msg: "Must start with a letter" },
+  { test: (v: string) => /^[A-Za-z0-9_]+$/.test(v),       msg: "Letters, numbers, _ only" },
 ];
 
 export const PASSWORD_RULES = [
-  { id: "pw-len",   test: v => v.length >= 8, msg: "At least 8 characters" },
-  { id: "pw-upper", test: v => /[A-Z]/.test(v), msg: "Uppercase letter" },
-  { id: "pw-lower", test: v => /[a-z]/.test(v), msg: "Lowercase letter" },
-//   { id: "pw-num",   test: v => /\d/.test(v), msg: "Number" },
-//   { id: "pw-sym",   test: v => /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(v), msg:"Special character" },
+  { id: "pw-len",   test: (v: string) => v.length >= 8, msg: "At least 8 characters" },
+  { id: "pw-upper", test: (v: string) => /[A-Z]/.test(v), msg: "Uppercase letter" },
+  { id: "pw-lower", test: (v: string) => /[a-z]/.test(v), msg: "Lowercase letter" },
+//   { id: "pw-num",   test: (v: string) => /\d/.test(v), msg: "Number" },
+//   { id: "pw-sym",   test: (v: string) => /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(v), msg:"Special character" },
 ];
 
 export function validateUsername(v:string) {

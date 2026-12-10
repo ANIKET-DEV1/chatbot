@@ -29,7 +29,8 @@ export interface MessageOut {
 }
 
 export interface LoadMessagesResponse {
-  messages: MessageOut[];
+  message?: MessageOut[];
+  messages?: MessageOut[];
   pagination: {
     last_created_at: string | null;
     has_more: boolean;

@@ -23,6 +23,7 @@ def get_llm()-> ChatOllama:
     return ChatOllama(
         model=settings.MODEL,
         base_url=settings.MODEL_URL,
+        num_predict=500,
     )
 
 llm=get_llm()

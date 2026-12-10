@@ -28,7 +28,7 @@ class MessageOut(BaseModel):
 class MessageIn(BaseModel):
     thread_id:uuid.UUID
     role: MessageRole 
-    content: str = Field(..., min_length=1, max_length=2000)
+    content: str = Field(..., min_length=1)
     checkpoint: Optional[str] = None
     model_config = {"from_attributes": True}
 
