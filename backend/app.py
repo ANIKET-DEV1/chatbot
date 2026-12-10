@@ -25,7 +25,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
-app.middleware(
+app.add_middleware(
+    CORSMiddleware,
     allow_origins="http://localhost:5173",         # Only allow requests from your trusted frontend list
     allow_credentials=True,        # CRUCIAL: Must be True to accept & set HttpOnly JWT cookies
     allow_methods=["*"],  # Specify exact HTTP actions allowed

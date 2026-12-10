@@ -110,8 +110,8 @@ async def load_threads(db:AsyncSession,user_id:uuid.UUID):
             return {'conversation':
                 0
             }
-        return {'conversation':
-                [ThreadOut.model_validate(t) for t in rows]
+        return {
+             'conversation': [ThreadOut.model_validate(t) for t in rows]
             }
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail=f"Error occured: {e}")
