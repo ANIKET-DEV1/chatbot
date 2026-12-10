@@ -45,7 +45,7 @@ async def logout(response: Response):
     response.delete_cookie("access_token")
     return {"message": "Logged out successfully"}
 
-@auth.post("/get_me")
+@auth.get("/get_me")
 async def me(response: Response,user_id:uuid.UUID=Depends(get_current_user),db:AsyncSession=Depends(get_db) ):
     data = await get_user(db=db,user_id=user_id)
     return data

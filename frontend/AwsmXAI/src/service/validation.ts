@@ -12,24 +12,24 @@ export const PASSWORD_RULES = [
 //   { id: "pw-sym",   test: v => /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(v), msg:"Special character" },
 ];
 
-export function validateUsername(v:String) {
+export function validateUsername(v:string) {
   return USERNAME_RULES.filter(r => !r.test(v)).map(r => r.msg);
 }
 
-export function validatePassword(v:String) {
+export function validatePassword(v:string) {
   return PASSWORD_RULES.filter(r => !r.test(v)).map(r => r.msg);
 }
 
-export function validateLoginPassword(v:String) {
+export function validateLoginPassword(v:string) {
   if (!v || v.length === 0) return ["Password is required"];
   return [];
 }
 
-export function validateEmail(v:String) {
+export function validateEmail(v:string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? [] : ["Enter a valid email address"];
 }
 
-export function validatePersonName(v:String) {
+export function validatePersonName(v:string) {
   const errs = [];
   if (!v || v.length < 2) errs.push("Name must be at least 2 characters");
   if (v && v.length > 50) errs.push("Name must be under 50 characters");

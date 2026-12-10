@@ -18,7 +18,6 @@ export default function LoginPage() {
         try {
             const data = await authService.login(payload);
             
-                // TODO: navigate to "/chat" (e.g., useNavigate() from react-router-dom)
             } catch (err: unknown) {
             const message =
                 err instanceof Error ? err.message : "Invalid username or password";
@@ -28,8 +27,8 @@ export default function LoginPage() {
             }
 
     }
-  return (<>
-    <div class="login">
+  return (
+    <div id="login">
         <h2>Login</h2><br></br>
         <form name="loginform" id="loginform" onSubmit={handleSubmit}>
             Username:<input
@@ -55,5 +54,5 @@ export default function LoginPage() {
             { error && <p style={{ color: "red" }}>{error}</p> };
         </form>
     </div>
-  </>)
+  )
 }

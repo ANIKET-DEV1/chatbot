@@ -8,10 +8,10 @@ const authService = {
     return res.data;
   },
 
-  // getMe: async () => {
-  //   const res = await apiClient.get(/auth/me);
-  //   return res.data; 
-  // },
+  getMe: async () => {
+    const res = await apiClient.get(`${authApi}/get_me`);
+    return res.data; 
+  },
 
   logout: async () => {
     const res = await apiClient.post(`${authApi}/logout`);
