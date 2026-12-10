@@ -115,3 +115,63 @@ async def load_threads(db:AsyncSession,user_id:uuid.UUID):
             }
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail=f"Error occured: {e}")
+
+
+async def update_thread_title(
+    db: AsyncSession,
+    thread_id: uuid.UUID,
+    user_id: uuid.UUID,
+    title: str,
+) -> ThreadOut:
+    try:
+        result = await db.execute(
+            select(models.Thread).where(
+                (models.Thread.id == thread_id) & (models.Thread.user_id == user_id)
+            )
+        )
+        thread = result.scalar_one_or_none()
+        if not thread:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Conversation not found",
+            )
+        thread.title = title.strip()
+        await db.commit()
+        await db.refresh(thread)
+        return ThreadOut.model_validate(thread)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error occured: {e}",
+        )
+
+
+async def delete_thread(
+    db: AsyncSession,
+    thread_id: uuid.UUID,
+    user_id: uuid.UUID,
+) -> bool:
+    try:
+        result = await db.execute(
+            select(models.Thread).where(
+                (models.Thread.id == thread_id) & (models.Thread.user_id == user_id)
+            )
+        )
+        thread = result.scalar_one_or_none()
+        if not thread:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Conversation not found",
+            )
+        await db.delete(thread)
+        await db.commit()
+        return True
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error occured: {e}",
+        )

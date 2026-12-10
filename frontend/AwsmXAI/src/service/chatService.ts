@@ -99,6 +99,21 @@ const chatService = {
     callbacks: StreamCallbacks,
     signal?: AbortSignal
   ) => streamSSE(`${aiSeviceAPi}/chat/send/${thread_id}`, userInput, callbacks, signal),
+
+  updateThreadTitle: async (
+    thread_id: string,
+    title: string
+  ): Promise<ThreadOut> => {
+    const res = await apiClient.patch<ThreadOut>(
+      `${aiSeviceAPi}/conversation/${thread_id}`,
+      { title }
+    );
+    return res.data;
+  },
+
+  deleteThread: async (thread_id: string): Promise<void> => {
+    await apiClient.delete(`${aiSeviceAPi}/conversation/${thread_id}`);
+  },
 };
 
 export default chatService;

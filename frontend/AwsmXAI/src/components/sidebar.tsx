@@ -10,6 +10,8 @@ interface SidebarProps {
   onClose: () => void;
   onNewChat: () => void;
   onSelectThread: (threadId: string) => void;
+  onRenameThread: (threadId: string, newTitle: string) => Promise<void>;
+  onDeleteThread: (threadId: string) => Promise<void>;
   onLogout: () => void;
 }
 
@@ -21,6 +23,8 @@ export default function Sidebar({
   onClose,
   onNewChat,
   onSelectThread,
+  onRenameThread,
+  onDeleteThread,
   onLogout,
 }: SidebarProps) {
   const initial = user?.username?.charAt(0) ?? "U";
@@ -68,6 +72,8 @@ export default function Sidebar({
                     onSelectThread(id);
                     onClose();
                   }}
+                  onRename={onRenameThread}
+                  onDelete={onDeleteThread}
                 />
               ))}
             </>

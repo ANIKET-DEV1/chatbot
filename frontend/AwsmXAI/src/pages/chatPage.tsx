@@ -147,6 +147,34 @@ export default function ChatPage() {
     setIsStreaming(false);
   };
 
+  const handleRenameThread = async (threadId: string, newTitle: string) => {
+    try {
+      const updated = await chatService.updateThreadTitle(threadId, newTitle);
+      setThreads((prev) =>
+        prev.map((t) => (t.id === threadId ? updated : t))
+      );
+    } catch {
+      setError("Failed to rename conversation");
+    }
+  };
+
+  const handleDeleteThread = async (threadId: string) => {
+    try {
+      await chatService.deleteThread(threadId);
+      setThreads((prev) => prev.filter((t) => t.id !== threadId));
+      if (threadId === activeThreadId) {
+        abortRef.current?.abort();
+        setIsStreaming(false);
+        setMessages([]);
+        setLastCreatedAt(null);
+        setHasMore(false);
+        navigate("/chat", { replace: true });
+      }
+    } catch {
+      setError("Failed to delete conversation");
+    }
+  };
+
   const sendMessage = async (rawText: string) => {
     const text = rawText.trim();
     if (!text || isStreaming) return;
@@ -239,6 +267,8 @@ export default function ChatPage() {
         onClose={() => setSidebarOpen(false)}
         onNewChat={handleNewChat}
         onSelectThread={handleSelectThread}
+        onRenameThread={handleRenameThread}
+        onDeleteThread={handleDeleteThread}
         onLogout={logout}
       />
 

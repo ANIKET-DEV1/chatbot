@@ -314,12 +314,28 @@
   color: var(--text-muted);
 }
 
+.thread-row {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-md);
+  transition: background var(--transition-fast);
+  padding-right: 4px;
+}
+
+.thread-row:hover {
+  background: var(--bg-hover);
+}
+
+.thread-row.active {
+  background: var(--bg-active);
+}
+
 .thread-item {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   text-align: left;
   padding: 9px 10px;
   border: none;
-  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   font-size: 13.5px;
@@ -327,17 +343,15 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition: color var(--transition-fast);
 }
 
-.thread-item:hover {
-  background: var(--bg-hover);
+.thread-row:hover .thread-item,
+.thread-row.active .thread-item {
   color: var(--text-primary);
 }
 
-.thread-item.active {
-  background: var(--bg-active);
-  color: var(--text-primary);
+.thread-row.active .thread-item {
   font-weight: 500;
 }
 
@@ -346,6 +360,54 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
+}
+
+.thread-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.thread-row:hover .thread-actions,
+.thread-row.active .thread-actions,
+.thread-actions.visible {
+  opacity: 1;
+}
+
+.thread-action-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1;
+  padding: 5px 6px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.thread-action-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+}
+
+.thread-action-btn.danger:hover {
+  background: var(--danger-soft);
+  color: #fca5a5;
+}
+
+.thread-edit-input {
+  width: 100%;
+  margin: 4px;
+  padding: 6px 8px;
+  font-size: 13.5px;
+  color: var(--text-primary);
+  background: var(--surface-input);
+  border: 1px solid var(--border-focus);
+  border-radius: var(--radius-sm);
+  outline: none;
 }
 
 .sidebar-footer {

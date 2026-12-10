@@ -1,12 +1,19 @@
 from fastapi import APIRouter, Depends, HTTPException,Request, Response,status
 from fastapi.responses import StreamingResponse
 from datetime import datetime
-from backend.schemas.chat_schemas import UserInput,MessageIn,StreamEvent,MessageRole
+from backend.schemas.chat_schemas import UserInput,MessageIn,StreamEvent,MessageRole,ThreadTitleUpdate
 from langgraph.graph.state import CompiledStateGraph
 from config.deps import get_current_user
 from ai.title_generator import get_title
 from ai.ai_workflow import chat_reponse
-from backend.repository.chat_respository import add_new_thread,store_message,load_message,load_threads
+from backend.repository.chat_respository import (
+    add_new_thread,
+    store_message,
+    load_message,
+    load_threads,
+    update_thread_title,
+    delete_thread,
+)
 from sqlalchemy.ext.asyncio import  AsyncSession
 from database.session import get_db
 from database.database import AsyncSessionLocal
@@ -132,6 +139,31 @@ async def load_conversation(user_id:uuid.UUID=Depends(get_current_user),db:Async
     data=await load_threads(db=db,user_id=user_id)
 
     return data
+
+
+@chat.patch("/conversation/{thread_id}")
+async def rename_conversation(
+    thread_id: uuid.UUID,
+    payload: ThreadTitleUpdate,
+    user_id: uuid.UUID = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await update_thread_title(
+        db=db,
+        thread_id=thread_id,
+        user_id=user_id,
+        title=payload.title,
+    )
+
+
+@chat.delete("/conversation/{thread_id}")
+async def remove_conversation(
+    thread_id: uuid.UUID,
+    user_id: uuid.UUID = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await delete_thread(db=db, thread_id=thread_id, user_id=user_id)
+    return {"message": "Conversation deleted"}
          
     
 

@@ -18,6 +18,10 @@ class ThreadOut(BaseModel):
     title: str
     model_config = {"from_attributes": True}
 
+
+class ThreadTitleUpdate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=255)
+
 class MessageOut(BaseModel):
     id: uuid.UUID
     role: MessageRole 
