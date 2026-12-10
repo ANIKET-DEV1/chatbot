@@ -67,6 +67,35 @@ async def login_user(db:AsyncSession,user_data:user_schema.UserLogin):
     except SQLAlchemyError as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail="Database error occurred during user authentication.")
 
+async def get_user(db:AsyncSession,user_id:uuid.UUID):
+    try:
+        query=(
+            select(models.User)
+            .where(
+                models.User.id == user_id
+            )
+        )
+        result=await db.execute(query)
+        user=result.scalar_one_or_none()
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User does not exist.")
+        return {
+            "username":user.username,
+            "email":user.email
+        }
+    except HTTPException:
+        raise 
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail=e)
+    
+    except SQLAlchemyError as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail="Database error occurred during user authentication.")
+
+
+
+    
+
+
 
 
     

@@ -2,9 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from schemas import user as user
 from config.deps import get_current_user
 from security import jwt_handler as jwthandler
-from backend.repository.auth_repository import login_user,register_user
+from backend.repository.auth_repository import login_user,register_user,get_user
 from sqlalchemy.ext.asyncio import  AsyncSession
 from database.session import get_db
+from config.deps import get_current_user
+import uuid
 auth = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
@@ -42,3 +44,8 @@ async def register(
 async def logout(response: Response):
     response.delete_cookie("access_token")
     return {"message": "Logged out successfully"}
+
+@auth.post("/get_me")
+async def me(response: Response,user_id:uuid.UUID=Depends(get_current_user),db:AsyncSession=Depends(get_db) ):
+    data = await get_user(db=db,user_id=user_id)
+    return data

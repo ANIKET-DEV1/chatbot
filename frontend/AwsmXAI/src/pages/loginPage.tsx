@@ -1,5 +1,5 @@
 import { useState } from "react";
-import authService from "../services/authService";
+import authService from "../service/authService";
 import {useNavigate} from "react-router-dom";
 import { validateUsername,validateLoginPassword ,validatePassword} from "../service/validation";
 import type { LoginInput } from "../types/auth";
