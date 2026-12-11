@@ -33,3 +33,5 @@ dist-ssr
 
 checkpoint.db-shm
 checkpoint.db-wal
+.checkpoint.db-shm
+.checkpoint.db-wal
