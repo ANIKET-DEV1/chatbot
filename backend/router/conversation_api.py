@@ -162,10 +162,13 @@ async def rename_conversation(
 @chat.delete("/conversation/{thread_id}")
 async def remove_conversation(
     thread_id: uuid.UUID,
+    request:Request,
     user_id: uuid.UUID = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    await delete_thread(db=db, thread_id=thread_id, user_id=user_id)
+    data= await delete_thread(db=db, thread_id=thread_id, user_id=user_id)
+    if data:
+        await request.app.state.checkpointer.adelete_thread(str(thread_id))
     return {"message": "Conversation deleted"}
          
     

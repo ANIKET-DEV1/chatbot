@@ -10,6 +10,7 @@ from pathlib import Path
 import json
 from ai.ai_workflow import build_graph
 from config import deps
+from config.config import get_app
 from models import model
 from router.auth_api import auth
 from router.conversation_api import chat
@@ -20,14 +21,15 @@ async def lifespan(app: FastAPI):
    async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
    async with AsyncSqliteSaver.from_conn_string(str(deps.APP_DIR / "checkpoint.db")) as checkpointer:
+        app.state.checkpointer = checkpointer
         app.state.workflow = build_graph().compile(checkpointer=checkpointer)
         yield
 
-
+system=get_app()
 app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins="http://localhost:5173",         # Only allow requests from your trusted frontend list
+    allow_origins=system.ALLOW_ORIGIN,         # Only allow requests from your trusted frontend list
     allow_credentials=True,        # CRUCIAL: Must be True to accept & set HttpOnly JWT cookies
     allow_methods=["*"],  # Specify exact HTTP actions allowed
     allow_headers=["*"],  # Headers the frontend is allowed to send
