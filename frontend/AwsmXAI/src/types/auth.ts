@@ -11,10 +11,10 @@ export interface RegisterInput {
 }
 
 export interface UserResponse {
-  id: string;
+  id?: string;
   username: string;
   email: string;
-  created_at: string;
+  created_at?: string;
 }
 
 export interface LoginResponse {

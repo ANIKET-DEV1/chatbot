@@ -1,16 +1,30 @@
-import apiClient from './baseApi';
-import type { LoginInput, RegisterInput } from '../types/auth';
+import apiClient from "./baseApi";
+import type { LoginInput, RegisterInput, UserResponse } from "../types/auth";
 
-const authApi ="/api/auth"
+const authApi = `/api/auth`;
+
+export function isValidUser(data: unknown): data is UserResponse {
+  if (!data || typeof data !== "object") return false;
+  const candidate = data as Record<string, unknown>;
+  return (
+    typeof candidate.username === "string" &&
+    candidate.username.length > 0 &&
+    typeof candidate.email === "string"
+  );
+}
+
 const authService = {
-  login: async (credential:LoginInput) => {
+  login: async (credential: LoginInput) => {
     const res = await apiClient.post(`${authApi}/login`, credential);
     return res.data;
   },
 
-  getMe: async () => {
+  getMe: async (): Promise<UserResponse> => {
     const res = await apiClient.get(`${authApi}/get_me`);
-    return res.data; 
+    if (!isValidUser(res.data)) {
+      throw new Error("Invalid user session response");
+    }
+    return res.data;
   },
 
   logout: async () => {
@@ -18,11 +32,10 @@ const authService = {
     return res.data;
   },
 
-  register: async(credential : RegisterInput) => {
+  register: async (credential: RegisterInput) => {
     const res = await apiClient.post(`${authApi}/register`, credential);
     return res.data;
-  }
-
+  },
 };
 
 export default authService;
