@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ThreadOut } from "../types/chat";
+import { CheckIcon, CloseIcon, EditIcon, TrashIcon } from "./icons";
 
 interface SidebarConversationProps {
   thread: ThreadOut;
@@ -115,7 +116,7 @@ export default function SidebarConversation({
               aria-label="Confirm delete"
               title="Confirm delete"
             >
-              ✓
+              <CheckIcon className="icon-13" />
             </button>
             <button
               type="button"
@@ -128,7 +129,7 @@ export default function SidebarConversation({
               aria-label="Cancel delete"
               title="Cancel"
             >
-              ✕
+              <CloseIcon className="icon-13" />
             </button>
           </>
         ) : (
@@ -141,7 +142,7 @@ export default function SidebarConversation({
               aria-label="Rename conversation"
               title="Rename"
             >
-              ✎
+              <EditIcon className="icon-13" />
             </button>
             <button
               type="button"
@@ -154,7 +155,7 @@ export default function SidebarConversation({
               aria-label="Delete conversation"
               title="Delete"
             >
-              🗑
+              <TrashIcon className="icon-13" />
             </button>
           </>
         )}

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { ArrowUpIcon, StopIcon } from "./icons";
 
 interface ChatInputProps {
   value: string;
@@ -54,16 +55,24 @@ export default function ChatInput({
           disabled={isStreaming}
         />
         {isStreaming ? (
-          <button type="button" className="stop-btn" onClick={onStop}>
-            Stop
+          <button
+            type="button"
+            className="stop-btn"
+            onClick={onStop}
+            aria-label="Stop generating"
+            title="Stop generating"
+          >
+            <StopIcon className="icon-14" />
           </button>
         ) : (
           <button
             type="submit"
             className="send-btn"
             disabled={!value.trim()}
+            aria-label="Send message"
+            title="Send message"
           >
-            Send
+            <ArrowUpIcon className="icon-16" />
           </button>
         )}
       </form>

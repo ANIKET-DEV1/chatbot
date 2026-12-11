@@ -6,6 +6,8 @@ import type { MessageOut, ThreadOut } from "../types/chat";
 import Sidebar from "../components/sidebar";
 import ChatWindow from "../components/chatwindow";
 import ChatInput from "../components/chatInput";
+import ThemeToggle from "../components/themeToggle";
+import { CloseIcon, MenuIcon } from "../components/icons";
 
 export default function ChatPage() {
   const { user, logout } = useAuth();
@@ -280,11 +282,18 @@ export default function ChatPage() {
             onClick={() => setSidebarOpen(true)}
             aria-label="Open sidebar"
           >
-            ☰
+            <MenuIcon className="icon-18" />
           </button>
           <span className="chat-topbar-title">
             {activeThread?.title ?? "New Chat"}
           </span>
+          <div className="chat-topbar-actions">
+            <span className="chat-topbar-badge">
+              <span className="status-dot" />
+              Ollama connected
+            </span>
+            <ThemeToggle />
+          </div>
         </header>
 
         <ChatWindow
@@ -305,7 +314,7 @@ export default function ChatPage() {
               onClick={() => setError(null)}
               aria-label="Dismiss error"
             >
-              ×
+              <CloseIcon className="icon-14" />
             </button>
           </div>
         )}

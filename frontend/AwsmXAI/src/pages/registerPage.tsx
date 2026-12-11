@@ -10,6 +10,9 @@ import {
   validateUsername,
 } from "../service/validation";
 import type { RegisterInput } from "../types/auth";
+import AuthShowcase from "../components/authShowcase";
+import ThemeToggle from "../components/themeToggle";
+import { BrandMark, CheckIcon, EyeIcon, EyeOffIcon } from "../components/icons";
 
 export default function RegisterPage() {
   const { user } = useAuth();
@@ -19,6 +22,8 @@ export default function RegisterPage() {
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [confirmPassword, setConfirmPassword] = useState<string>("");
+  const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [showConfirm, setShowConfirm] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -75,121 +80,171 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="auth-page" id="register">
-      <div className="auth-card">
-        <div className="auth-brand">
-          <div className="auth-logo">A</div>
-          <span className="auth-brand-name">AwsmXAI</span>
+    <div className="auth-shell" id="register">
+      <AuthShowcase
+        headline="Start building with an intelligent partner."
+        subtext="Create your free account to unlock streaming conversations, code assistance, and persistent thread history."
+      />
+
+      <main className="auth-panel">
+        <div className="auth-panel-top">
+          <ThemeToggle />
         </div>
-
-        <h1 className="auth-title">Create account</h1>
-        <p className="auth-subtitle">Get started with AwsmXAI</p>
-
-        <form
-          name="registerform"
-          id="registerform"
-          className="auth-form"
-          onSubmit={handleSubmit}
-        >
-          <div className="form-field">
-            <label htmlFor="username" className="form-label">
-              Username
-            </label>
-            <input
-              id="username"
-              type="text"
-              className="form-input"
-              placeholder="e.g. alex_dev"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              minLength={3}
-              maxLength={20}
-              autoComplete="username"
-              required
-            />
+        <div className="auth-card">
+          <div className="auth-mobile-brand">
+            <Link to="/" className="brand-link">
+              <span className="brand-badge">
+                <BrandMark className="brand-svg" />
+              </span>
+              <span className="brand-name">AwsmXAI</span>
+            </Link>
           </div>
 
-          <div className="form-field">
-            <label htmlFor="email" className="form-label">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              className="form-input"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              required
-            />
+          <div className="auth-header">
+            <h1 className="auth-title">Create your account</h1>
+            <p className="auth-subtitle">Get started with AwsmXAI in seconds</p>
           </div>
 
-          <div className="form-field">
-            <label htmlFor="password" className="form-label">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              className="form-input"
-              placeholder="Create a strong password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={8}
-              autoComplete="new-password"
-              required
-            />
-            {password.length > 0 && (
-              <ul className="rule-list">
-                {PASSWORD_RULES.map((rule) => {
-                  const passed = rule.test(password);
-                  return (
-                    <li
-                      key={rule.id}
-                      className={`rule-item${passed ? " passed" : ""}`}
-                    >
-                      <span>{passed ? "✓" : "•"}</span>
-                      <span>{rule.msg}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+          <form
+            name="registerform"
+            id="registerform"
+            className="auth-form"
+            onSubmit={handleSubmit}
+          >
+            <div className="form-field">
+              <label htmlFor="username" className="form-label">
+                Username
+              </label>
+              <input
+                id="username"
+                type="text"
+                className="form-input"
+                placeholder="e.g. alex_dev"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                minLength={3}
+                maxLength={20}
+                autoComplete="username"
+                required
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="email" className="form-label">
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                className="form-input"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="password" className="form-label">
+                Password
+              </label>
+              <div className="input-with-toggle">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  className="form-input has-toggle"
+                  placeholder="Create a strong password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  minLength={8}
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? (
+                    <EyeOffIcon className="icon-16" />
+                  ) : (
+                    <EyeIcon className="icon-16" />
+                  )}
+                </button>
+              </div>
+              {password.length > 0 && (
+                <ul className="rule-list">
+                  {PASSWORD_RULES.map((rule) => {
+                    const passed = rule.test(password);
+                    return (
+                      <li
+                        key={rule.id}
+                        className={`rule-item${passed ? " passed" : ""}`}
+                      >
+                        <span className="rule-icon">
+                          {passed ? (
+                            <CheckIcon className="icon-12" />
+                          ) : (
+                            <span className="rule-dot" />
+                          )}
+                        </span>
+                        <span>{rule.msg}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="confirmPassword" className="form-label">
+                Confirm Password
+              </label>
+              <div className="input-with-toggle">
+                <input
+                  id="confirmPassword"
+                  type={showConfirm ? "text" : "password"}
+                  className="form-input has-toggle"
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  minLength={8}
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowConfirm((prev) => !prev)}
+                  aria-label={showConfirm ? "Hide password" : "Show password"}
+                >
+                  {showConfirm ? (
+                    <EyeOffIcon className="icon-16" />
+                  ) : (
+                    <EyeIcon className="icon-16" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
             )}
-          </div>
 
-          <div className="form-field">
-            <label htmlFor="confirmPassword" className="form-label">
-              Confirm Password
-            </label>
-            <input
-              id="confirmPassword"
-              type="password"
-              className="form-input"
-              placeholder="Re-enter your password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              minLength={8}
-              autoComplete="new-password"
-              required
-            />
-          </div>
+            <button type="submit" className="btn-primary" disabled={loading}>
+              {loading ? "Creating account..." : "Create account"}
+            </button>
+          </form>
 
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? "Creating account..." : "Register"}
-          </button>
-        </form>
-
-        <p className="auth-footer">
-          Already have an account? <Link to="/login">Login</Link>
-        </p>
-      </div>
+          <p className="auth-footer">
+            Already have an account? <Link to="/login">Sign in</Link>
+          </p>
+        </div>
+      </main>
     </div>
   );
 }

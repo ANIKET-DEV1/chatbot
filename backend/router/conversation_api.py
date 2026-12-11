@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException,Request, Response,status
 from fastapi.responses import StreamingResponse
+import anyio
 from datetime import datetime
 from backend.schemas.chat_schemas import UserInput,MessageIn,StreamEvent,MessageRole,ThreadTitleUpdate
 from langgraph.graph.state import CompiledStateGraph
@@ -65,17 +66,18 @@ async def continue_chat(thread_id: uuid.UUID,
         finally:
             assistant_text = "".join(full_response).strip()
             if assistant_text:
-                async with AsyncSessionLocal() as session:
-                    await store_message(
-                        db=session,
-                        message_input=MessageIn(
-                            thread_id=thread_id,
-                            role=MessageRole.ASSISTANT,
-                            content=assistant_text,
-                            checkpoint=checkpoint_id,
-                        ),
-                        user_id=user_id
-                    )
+                with anyio.CancelScope(shield=True):
+                    async with AsyncSessionLocal() as session:
+                        await store_message(
+                            db=session,
+                            message_input=MessageIn(
+                                thread_id=thread_id,
+                                role=MessageRole.ASSISTANT,
+                                content=assistant_text,
+                                checkpoint=checkpoint_id,
+                            ),
+                            user_id=user_id
+                        )
     return StreamingResponse(sse_generator(), media_type="text/event-stream")
 
 @chat.post("/chat")
@@ -121,17 +123,18 @@ async def new_chat(userInput:UserInput,
         finally:
             assistant_text = "".join(full_response).strip()
             if assistant_text:
-                async with AsyncSessionLocal() as session:
-                    await store_message(
-                        db=session,
-                        message_input=MessageIn(
-                            thread_id=get_thread_data.id,
-                            role=MessageRole.ASSISTANT,
-                            content=assistant_text,
-                            checkpoint=checkpoint_id,
-                        ),
-                        user_id=user_id
-                    )
+                with anyio.CancelScope(shield=True):
+                    async with AsyncSessionLocal() as session:
+                        await store_message(
+                            db=session,
+                            message_input=MessageIn(
+                                thread_id=get_thread_data.id,
+                                role=MessageRole.ASSISTANT,
+                                content=assistant_text,
+                                checkpoint=checkpoint_id,
+                            ),
+                            user_id=user_id
+                        )
     return StreamingResponse(sse_generator(), media_type="text/event-stream")
 
 @chat.get("/conversation")

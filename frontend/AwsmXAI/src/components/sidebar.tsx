@@ -1,6 +1,7 @@
 import type { UserResponse } from "../types/auth";
 import type { ThreadOut } from "../types/chat";
 import SidebarConversation from "./sidebarConversation";
+import { BrandMark, CloseIcon, LogOutIcon, PlusIcon } from "./icons";
 
 interface SidebarProps {
   user: UserResponse | null;
@@ -40,7 +41,9 @@ export default function Sidebar({
         <div className="sidebar-header">
           <div className="sidebar-brand-row">
             <div className="sidebar-brand">
-              <div className="sidebar-logo">A</div>
+              <span className="brand-badge small">
+                <BrandMark className="icon-14" />
+              </span>
               <span>AwsmXAI</span>
             </div>
             <button
@@ -49,13 +52,13 @@ export default function Sidebar({
               onClick={onClose}
               aria-label="Close sidebar"
             >
-              ×
+              <CloseIcon className="icon-16" />
             </button>
           </div>
 
           <button type="button" className="new-chat-btn" onClick={onNewChat}>
-            <span>+</span>
-            <span>New Chat</span>
+            <PlusIcon className="icon-16" />
+            <span>New chat</span>
           </button>
         </div>
 
@@ -92,8 +95,14 @@ export default function Sidebar({
               {user?.email && <span className="user-email">{user.email}</span>}
             </div>
           </div>
-          <button type="button" className="logout-btn" onClick={onLogout}>
-            Logout
+          <button
+            type="button"
+            className="logout-btn"
+            onClick={onLogout}
+            title="Sign out"
+            aria-label="Sign out"
+          >
+            <LogOutIcon className="icon-16" />
           </button>
         </div>
       </aside>

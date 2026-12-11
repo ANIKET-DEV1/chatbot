@@ -30,3 +30,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+checkpoint.db-shm
+checkpoint.db-wal

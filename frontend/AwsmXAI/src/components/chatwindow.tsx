@@ -1,12 +1,25 @@
 import { useEffect, useRef } from "react";
 import type { MessageOut } from "../types/chat";
 import MessageBubble from "./messageBubble";
+import { BrandMark, SparkleIcon } from "./icons";
 
 const STARTER_PROMPTS = [
-  "Explain how async/await works in Python with an example",
-  "Help me debug a React useEffect infinite loop",
-  "Write a SQL query to find duplicate records in a table",
-  "Summarize the pros and cons of REST vs GraphQL",
+  {
+    label: "Python Async",
+    prompt: "Explain how async/await works in Python with an example",
+  },
+  {
+    label: "React Debugging",
+    prompt: "Help me debug a React useEffect infinite loop",
+  },
+  {
+    label: "SQL Query",
+    prompt: "Write a SQL query to find duplicate records in a table",
+  },
+  {
+    label: "Architecture",
+    prompt: "Summarize the pros and cons of REST vs GraphQL",
+  },
 ];
 
 interface ChatWindowProps {
@@ -64,21 +77,27 @@ export default function ChatWindow({
 
         {messages.length === 0 ? (
           <div className="chat-empty-state">
-            <div className="empty-icon">A</div>
+            <div className="empty-icon">
+              <BrandMark className="icon-24" />
+            </div>
             <h2>How can I help you today?</h2>
             <p>
               Ask a question, paste code to review, or pick a prompt below to
               start a conversation.
             </p>
             <div className="starter-grid">
-              {STARTER_PROMPTS.map((prompt) => (
+              {STARTER_PROMPTS.map((item) => (
                 <button
-                  key={prompt}
+                  key={item.prompt}
                   type="button"
                   className="starter-card"
-                  onClick={() => onSelectStarter(prompt)}
+                  onClick={() => onSelectStarter(item.prompt)}
                 >
-                  {prompt}
+                  <span className="starter-card-label">
+                    <SparkleIcon className="icon-13" />
+                    {item.label}
+                  </span>
+                  <span className="starter-card-text">{item.prompt}</span>
                 </button>
               ))}
             </div>

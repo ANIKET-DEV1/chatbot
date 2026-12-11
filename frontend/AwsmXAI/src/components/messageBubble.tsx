@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { MessageOut } from "../types/chat";
+import { BrandMark, CheckIcon, CopyIcon } from "./icons";
 
 interface MessageBubbleProps {
   message: MessageOut;
@@ -24,7 +25,17 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
       <div className="code-block-header">
         <span>{language || "code"}</span>
         <button type="button" className="copy-code-btn" onClick={handleCopy}>
-          {copied ? "Copied" : "Copy"}
+          {copied ? (
+            <>
+              <CheckIcon className="icon-12" />
+              <span>Copied</span>
+            </>
+          ) : (
+            <>
+              <CopyIcon className="icon-12" />
+              <span>Copy</span>
+            </>
+          )}
         </button>
       </div>
       <pre>
@@ -84,7 +95,7 @@ export default function MessageBubble({
   return (
     <div className="message-row assistant">
       <div className="assistant-avatar" aria-hidden="true">
-        AI
+        <BrandMark className="icon-14" />
       </div>
       <div className="message-bubble assistant">
         {message.content ? (
