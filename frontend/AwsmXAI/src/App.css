@@ -1558,6 +1558,97 @@
   color: var(--text-code);
 }
 
+/* Thinking / Reasoning Block */
+.thinking-block {
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+  overflow: hidden;
+  transition: border-color var(--transition-fast);
+}
+
+.thinking-block.active {
+  border-color: var(--accent);
+}
+
+.thinking-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.thinking-toggle:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.thinking-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.thinking-icon {
+  color: var(--accent);
+}
+
+.thinking-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: thinkingPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes thinkingPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.thinking-chevron {
+  color: var(--text-muted);
+  transition: transform var(--transition-fast);
+}
+
+.thinking-chevron.open {
+  transform: rotate(180deg);
+}
+
+.thinking-body {
+  border-top: 1px solid var(--border-subtle);
+  padding: 10px 14px 12px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.thinking-content {
+  border-left: 2px solid var(--accent);
+  padding-left: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 /* Typing dots */
 .typing-dots {
   display: inline-flex;

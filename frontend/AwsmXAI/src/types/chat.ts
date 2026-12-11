@@ -1,6 +1,6 @@
 export type MessageRole = "user" | "assistant" | "system" | "tool";
 
-export type StreamEventType = "meta" | "token" | "error" | "done";
+export type StreamEventType = "meta" | "token" |"thinking" | "error" | "done";
 
 export interface StreamEvent {
   type: StreamEventType;
@@ -25,6 +25,7 @@ export interface MessageOut {
   id: string;
   role: MessageRole;
   content: string;
+  thinking?: string;
   checkpoint: string | null;
 }
 

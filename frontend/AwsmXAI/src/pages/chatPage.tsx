@@ -196,6 +196,7 @@ export default function ChatPage() {
       id: aiMsgId,
       role: "assistant",
       content: "",
+      thinking: "",
       checkpoint: null,
     };
 
@@ -205,14 +206,28 @@ export default function ChatPage() {
     abortRef.current = controller;
     let createdNewThread = false;
 
+    const ensureThreadNavigated = (threadId: string) => {
+      if (!activeThreadId && !createdNewThread && threadId) {
+        createdNewThread = true;
+        skipNextLoadRef.current = true;
+        navigate(`/chat/${threadId}`, { replace: true });
+        fetchThreads();
+      }
+    };
+
     const callbacks = {
+      onThinking: (thinkingToken: string, threadId: string) => {
+        ensureThreadNavigated(threadId);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === aiMsgId
+              ? { ...m, thinking: (m.thinking ?? "") + thinkingToken }
+              : m
+          )
+        );
+      },
       onToken: (token: string, threadId: string) => {
-        if (!activeThreadId && !createdNewThread && threadId) {
-          createdNewThread = true;
-          skipNextLoadRef.current = true;
-          navigate(`/chat/${threadId}`, { replace: true });
-          fetchThreads();
-        }
+        ensureThreadNavigated(threadId);
         setMessages((prev) =>
           prev.map((m) =>
             m.id === aiMsgId ? { ...m, content: m.content + token } : m

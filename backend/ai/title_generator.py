@@ -7,15 +7,16 @@ from schemas.chat_schemas import TitleOutput
 settings = get_app()
 
 
-def get_llm() -> ChatOllama:
+def get_llm_title() -> ChatOllama:
     return ChatOllama(
         model=settings.MODEL,
         base_url=settings.MODEL_URL,
+        reasoning=False,
         temperature=0.0,
     )
 
 
-llm = get_llm()
+llm = get_llm_title() 
 
 title_prompt = ChatPromptTemplate.from_messages([
     (
@@ -29,7 +30,7 @@ STRICT RULES:
 
 1. If the user's message is a greeting such as:
    hi, hello, hey, hi there, good morning, good evening
-   Return exactly: Greeting
+   Return exactly somthing like  Greeting
 
 2. If the message is empty, unclear, or a single character:
    Return exactly: Incomplete Message

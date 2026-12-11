@@ -1,6 +1,12 @@
 import { useState, type ReactNode } from "react";
 import type { MessageOut } from "../types/chat";
-import { BrandMark, CheckIcon, CopyIcon } from "./icons";
+import {
+  BrainIcon,
+  BrandMark,
+  CheckIcon,
+  ChevronDownIcon,
+  CopyIcon,
+} from "./icons";
 
 interface MessageBubbleProps {
   message: MessageOut;
@@ -78,6 +84,45 @@ function renderAssistantContent(content: string): ReactNode[] {
   });
 }
 
+function ThinkingBlock({
+  thinking,
+  isActivelyThinking,
+}: {
+  thinking: string;
+  isActivelyThinking: boolean;
+}) {
+  const [manualOpen, setManualOpen] = useState<boolean | null>(null);
+  const isOpen = manualOpen ?? isActivelyThinking;
+
+  return (
+    <div className={`thinking-block${isActivelyThinking ? " active" : ""}`}>
+      <button
+        type="button"
+        className="thinking-toggle"
+        onClick={() => setManualOpen((prev) => !(prev ?? isActivelyThinking))}
+        aria-expanded={isOpen}
+      >
+        <span className="thinking-toggle-left">
+          <BrainIcon className="icon-14 thinking-icon" />
+          <span className="thinking-label">
+            {isActivelyThinking ? "Thinking..." : "Thought process"}
+          </span>
+          {isActivelyThinking && <span className="thinking-pulse" />}
+        </span>
+        <ChevronDownIcon
+          className={`icon-14 thinking-chevron${isOpen ? " open" : ""}`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className="thinking-body">
+          <div className="thinking-content">{thinking}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function MessageBubble({
   message,
   isStreaming,
@@ -92,15 +137,25 @@ export default function MessageBubble({
     );
   }
 
+  const hasThinking = Boolean(message.thinking && message.thinking.length > 0);
+  const isActivelyThinking = isStreaming && !message.content;
+
   return (
     <div className="message-row assistant">
       <div className="assistant-avatar" aria-hidden="true">
         <BrandMark className="icon-14" />
       </div>
       <div className="message-bubble assistant">
+        {hasThinking && (
+          <ThinkingBlock
+            thinking={message.thinking!}
+            isActivelyThinking={isActivelyThinking}
+          />
+        )}
+
         {message.content ? (
           renderAssistantContent(message.content)
-        ) : isStreaming ? (
+        ) : isStreaming && !hasThinking ? (
           <div className="typing-dots" aria-label="Thinking">
             <span />
             <span />

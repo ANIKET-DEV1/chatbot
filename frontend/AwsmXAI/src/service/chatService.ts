@@ -11,6 +11,7 @@ const aiServiceApi = `${apiBase}/api/model`;
 
 export interface StreamCallbacks {
   onMeta?: (threadId: string, title: string) => void;
+  onThinking?: (thinking: string, threadId: string) => void;
   onToken: (token: string, threadId: string) => void;
   onDone?: (threadId: string) => void;
   onError?: (error: string) => void;
@@ -26,6 +27,8 @@ function dispatchSseLine(line: string, callbacks: StreamCallbacks): void {
   const event: StreamEvent = JSON.parse(jsonStr);
   if (event.type === "meta") {
     callbacks.onMeta?.(event.thread_id, event.content);
+  } else if (event.type === "thinking") {
+    callbacks.onThinking?.(event.content, event.thread_id);
   } else if (event.type === "token") {
     callbacks.onToken(event.content, event.thread_id);
   } else if (event.type === "error") {

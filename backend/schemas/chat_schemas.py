@@ -5,7 +5,7 @@ from models.model import MessageRole
 
 
 class StreamEvent(BaseModel):
-    type: Literal["meta", "token", "error", "done"]
+    type: Literal["meta", "token","thinking", "error", "done"]
     content: str = Field(default="")
     thread_id: uuid.UUID
 

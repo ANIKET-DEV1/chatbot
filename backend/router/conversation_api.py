@@ -53,7 +53,9 @@ async def continue_chat(thread_id: uuid.UUID,
             async for reposne_data in chat_reponse(workflow=request.app.state.workflow,
                                                    user_message=userInput.message,
                                                    thread_id=thread_id):
-                if reposne_data.get("token"):
+                if reposne_data.get("type") == "thinking" and reposne_data.get("token"):
+                    yield f"data: {StreamEvent(type='thinking', content=reposne_data['token'], thread_id=thread_id).model_dump_json()}\n\n"
+                elif reposne_data.get("token"):
                     full_response.append(reposne_data["token"])
                     yield f"data: {StreamEvent(type='token', content=reposne_data['token'], thread_id=thread_id).model_dump_json()}\n\n"
                 if reposne_data.get("checkpoint_id"):
@@ -110,7 +112,9 @@ async def new_chat(userInput:UserInput,
         checkpoint_id = None
         try :
             async for reposne_data in chat_reponse(workflow=request.app.state.workflow,user_message=userInput.message,thread_id=get_thread_data.id):
-                if reposne_data.get("token"):
+                if reposne_data.get("type") == "thinking" and reposne_data.get("token"):
+                    yield f"data: {StreamEvent(type='thinking', content=reposne_data['token'], thread_id=get_thread_data.id).model_dump_json()}\n\n"
+                elif reposne_data.get("token"):
                     full_response.append(reposne_data["token"])
                     yield f"data: {StreamEvent(type='token', content=reposne_data['token'], thread_id=get_thread_data.id).model_dump_json()}\n\n"
                 if reposne_data.get("checkpoint_id"):
