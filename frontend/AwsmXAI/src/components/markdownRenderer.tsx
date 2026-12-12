@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { CheckIcon, CopyIcon } from "./icons";
+import MermaidDiagram from "./mermaidDiagram";
 
 export function CodeBlock({
   language,
@@ -475,7 +476,13 @@ function renderMarkdownBlocks(text: string, keyPrefix: string): ReactNode[] {
   return blocks;
 }
 
-export default function MarkdownRenderer({ content }: { content: string }) {
+export default function MarkdownRenderer({
+  content,
+  isStreaming = false,
+}: {
+  content: string;
+  isStreaming?: boolean;
+}) {
   // Split by fenced code blocks (supports unclosed trailing code fence while streaming)
   const nodes: ReactNode[] = [];
   const fenceRegex = /```([\w-]*)\n([\s\S]*?)(?:```|$)/g;
@@ -489,13 +496,28 @@ export default function MarkdownRenderer({ content }: { content: string }) {
       nodes.push(...renderMarkdownBlocks(before, `seg-${segKey++}`));
     }
 
-    nodes.push(
-      <CodeBlock
-        key={`code-${segKey++}`}
-        language={match[1]}
-        code={match[2].replace(/\n$/, "")}
-      />
-    );
+    const language = (match[1] ?? "").trim().toLowerCase();
+    const code = match[2].replace(/\n$/, "");
+    const isClosed = match[0].endsWith("```");
+
+    if (language === "mermaid") {
+      nodes.push(
+        <MermaidDiagram
+          key={`mermaid-${segKey++}`}
+          chart={code}
+          isStreaming={isStreaming}
+          isClosed={isClosed}
+        />
+      );
+    } else {
+      nodes.push(
+        <CodeBlock
+          key={`code-${segKey++}`}
+          language={match[1]}
+          code={code}
+        />
+      );
+    }
 
     lastIndex = match.index + match[0].length;
   }

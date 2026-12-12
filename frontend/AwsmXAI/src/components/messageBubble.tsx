@@ -1,6 +1,12 @@
 import { useState } from "react";
 import type { MessageOut } from "../types/chat";
-import { BrainIcon, BrandMark, ChevronDownIcon } from "./icons";
+import {
+  BrainIcon,
+  BrandMark,
+  CheckIcon,
+  ChevronDownIcon,
+  CopyIcon,
+} from "./icons";
 import MarkdownRenderer, { extractThinkTags } from "./markdownRenderer";
 
 interface MessageBubbleProps {
@@ -51,6 +57,7 @@ export default function MessageBubble({
   message,
   isStreaming,
 }: MessageBubbleProps) {
+  const [copied, setCopied] = useState(false);
   const isUser = message.role === "user";
 
   if (isUser) {
@@ -70,6 +77,16 @@ export default function MessageBubble({
   const hasAnswer = answer.length > 0;
   const isActivelyThinking = isStreaming && !hasAnswer;
 
+  const handleCopyResponse = async () => {
+    try {
+      await navigator.clipboard.writeText(answer);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard may be unavailable in insecure contexts
+    }
+  };
+
   return (
     <div className="message-row assistant">
       <div className="assistant-avatar" aria-hidden="true">
@@ -84,7 +101,32 @@ export default function MessageBubble({
         )}
 
         {hasAnswer ? (
-          <MarkdownRenderer content={answer} />
+          <>
+            <MarkdownRenderer content={answer} isStreaming={isStreaming} />
+            {!isStreaming && (
+              <div className="message-actions">
+                <button
+                  type="button"
+                  className="message-action-btn"
+                  onClick={handleCopyResponse}
+                  aria-label="Copy response"
+                  title="Copy response"
+                >
+                  {copied ? (
+                    <>
+                      <CheckIcon className="icon-13" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <CopyIcon className="icon-13" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </>
         ) : isStreaming && !hasThinking ? (
           <div className="typing-dots" aria-label="Thinking">
             <span />
