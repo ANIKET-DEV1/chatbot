@@ -9,19 +9,20 @@ from models.model import MessageRole
 import uuid
 from langgraph.prebuilt import ToolNode
 from .tools.search_tools import web_search
+from .prompts import SYSTEM_PROMPT
 from dotenv import load_dotenv
 load_dotenv()
 tools = [web_search]
 settings=get_app()
-SYSTEM_PROMPT = SystemMessage(content="""You are a helpful, AI assistant. 
-                                        You have tool use only when needed.
-                                        always remember you are used in 2026""")
+SYSTEM_PROMPT = SystemMessage(content=SYSTEM_PROMPT)
+
 LANGCHAIN_ROLE_MAP = {
     "human": MessageRole.USER,
     "ai": MessageRole.ASSISTANT,
     "system": MessageRole.SYSTEM,
     "tool": MessageRole.TOOL,
 }
+
 class ChatState(BaseModel):
     messages: Annotated[list[BaseMessage], add_messages]
     summary: str = ""
@@ -31,11 +32,12 @@ def get_llm()-> ChatOllama:
         model=settings.MODEL,
         base_url=settings.MODEL_URL,
         reasoning=True,
-        num_predict=2048, 
+        num_predict=4048, 
     )
 
 llm=get_llm()
 llm_with_tools = llm.bind_tools(tools)
+
 async def chatbot(state:ChatState) -> dict[str, list[BaseMessage]]:
     trimmed = trim_messages(
         state.messages,
@@ -72,7 +74,7 @@ def build_graph() -> StateGraph:
 
     graph.add_node("chatbot", chatbot)
     graph.add_node("tools", ToolNode(tools))
-    graph.add_node("summarize", summarize_states)
+    graph.add_node("summarize", summarize_states) 
     graph.add_edge(START, "chatbot")
     graph.add_conditional_edges(
     "chatbot",
@@ -106,4 +108,4 @@ async def chat_reponse(workflow: CompiledStateGraph,
     yield {
         "checkpoint_id": str(checkpoint_id) if checkpoint_id else None,
         "token": ""
-    }
+        }
