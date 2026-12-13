@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI):
    async with AsyncSqliteSaver.from_conn_string(str(deps.APP_DIR / "checkpoint.db")) as checkpointer:
         app.state.agent = ChatAgent(
             checkpointer=checkpointer,
-            llm_factory=LLMFactory(system.MODEL, system.MODEL_URL),
+            llm_factory=LLMFactory(system.MODEL,system.EMBED_MODEL,system.MODEL_URL),
             nodes=Nodes(),
             safe_tools=[web_search],
             sensitive_tools=[],

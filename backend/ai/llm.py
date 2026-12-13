@@ -1,9 +1,10 @@
-from langchain_ollama import ChatOllama
+from langchain_ollama import ChatOllama,OllamaEmbeddings
 from config.config import get_app
 
 class LLMFactory:
-    def __init__(self, model: str, base_url: str):
+    def __init__(self, model: str,embed_model:str, base_url: str):
         self.model = model
+        self.embed_model =embed_model
         self.base_url = base_url
 
     #for chats
@@ -22,4 +23,10 @@ class LLMFactory:
             base_url=self.base_url,
             reasoning=False,
             temperature=0.0,
+        )
+
+    def embedding(self)->OllamaEmbeddings:
+        return OllamaEmbeddings(
+            model=self.embed_model,
+            base_url=self.base_url,
         )

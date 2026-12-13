@@ -5,6 +5,7 @@ class app_config(BaseSettings):
     DB_URL:str
     MODEL_URL:str
     MODEL:str
+    EMBED_MODEL:str
     SECRET_KEY:SecretStr
     ALGORITHM:SecretStr
     ACCESS_TOKEN_EXPIRE_MINUTE:int
