@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException,Request,status
 from datetime import datetime
-from backend.schemas.chat_schemas import UserInput,MessageIn,ThreadTitleUpdate
+from schemas.chat_schemas import UserInput,MessageIn,ThreadTitleUpdate
 from config.deps import get_current_user
 from ai.title_generator import get_title
 from service.streamingService import _stream_chat_response
-from backend.repository.chat_respository import (
+from repository.chat_respository import (
     add_new_thread,
     store_message,
     load_message,
@@ -104,6 +104,4 @@ async def remove_conversation(
     if data:
         await request.app.state.agent.delete_thread(thread_id)
     return {"message": "Conversation deleted"}
-         
-    
 

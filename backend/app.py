@@ -17,6 +17,7 @@ from config.config import get_app
 from models import model
 from router.auth_api import auth
 from router.conversation_api import chat
+from router.document_api import docs
 
 system = get_app()
 
@@ -46,6 +47,7 @@ app.add_middleware(
 
 app.include_router(auth)
 app.include_router(chat)
+app.include_router(docs)
 
 
 @app.get('/')
