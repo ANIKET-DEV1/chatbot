@@ -35,3 +35,10 @@ checkpoint.db-shm
 checkpoint.db-wal
 .checkpoint.db-shm
 .checkpoint.db-wal
+*.db-wal
+*.db-shm
+
+# Local RAG & File Storage
+storage/
+uploads/
+chroma_db/
