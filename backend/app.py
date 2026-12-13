@@ -8,12 +8,17 @@ from fastapi.templating import Jinja2Templates
 from database.database import engine,Base
 from pathlib import Path
 import json
-from ai.ai_workflow import build_graph
+from ai.graph.agent import ChatAgent
+from ai.graph.nodes import Nodes
+from ai.llm import LLMFactory
+from ai.tools.search_tools import web_search
 from config import deps
 from config.config import get_app
 from models import model
 from router.auth_api import auth
 from router.conversation_api import chat
+
+system = get_app()
 
 # It will create model->Table in DB and Build Graph ready to store checkpoints.
 @asynccontextmanager
@@ -21,11 +26,15 @@ async def lifespan(app: FastAPI):
    async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
    async with AsyncSqliteSaver.from_conn_string(str(deps.APP_DIR / "checkpoint.db")) as checkpointer:
-        app.state.checkpointer = checkpointer
-        app.state.workflow = build_graph().compile(checkpointer=checkpointer)
+        app.state.agent = ChatAgent(
+            checkpointer=checkpointer,
+            llm_factory=LLMFactory(system.MODEL, system.MODEL_URL),
+            nodes=Nodes(),
+            safe_tools=[web_search],
+            sensitive_tools=[],
+        )
         yield
 
-system=get_app()
 app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
