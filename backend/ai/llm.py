@@ -7,7 +7,7 @@ class LLMFactory:
         self.base_url = base_url
 
     #for chats
-    def chat(self, reasoning: bool = False, num_predict: int = 2048) -> ChatOllama:
+    def chat(self, reasoning: bool = False, num_predict: int = 5048) -> ChatOllama:
         return ChatOllama(
             model=self.model,
             base_url=self.base_url,

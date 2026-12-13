@@ -10,7 +10,7 @@ from ..llm import LLMFactory
 class ChatAgent:
     def __init__(self, checkpointer, llm_factory: LLMFactory, nodes: Nodes, safe_tools: list, sensitive_tools: list):
         self.checkpointer = checkpointer
-        self.llm = llm_factory.chat()
+        self.llm = llm_factory.chat(reasoning=True)
         self.utility_llm = llm_factory.utility()
         self.safe_tools = safe_tools
         self.sensitive_tools = sensitive_tools

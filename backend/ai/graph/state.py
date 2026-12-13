@@ -1,6 +1,7 @@
 from langgraph.graph import add_messages
 from langchain_core.messages import BaseMessage
 from typing import Annotated
+from pydantic import BaseModel
 from models.model import MessageRole
 
 LANGCHAIN_ROLE_MAP = {
@@ -10,6 +11,6 @@ LANGCHAIN_ROLE_MAP = {
     "tool": MessageRole.TOOL,
 }
 
-class chatState:
+class chatState(BaseModel):
     messages: Annotated[list[BaseMessage], add_messages]
     summary: str = ""

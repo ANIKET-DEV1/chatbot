@@ -93,10 +93,42 @@ function isSafeUrl(url: string): boolean {
   return APP_ROUTES.has(trimmed) || trimmed.startsWith("/chat/");
 }
 
+function MarkdownImage({ alt, src }: { alt: string; src: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <span className="md-image-fallback">
+        <span>{alt || "Image"} could not be loaded</span>
+        <a
+          href={src}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="md-link"
+        >
+          Open link
+        </a>
+      </span>
+    );
+  }
+
+  return (
+    <span className="md-image-wrap">
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        className="md-image"
+        onError={() => setFailed(true)}
+      />
+    </span>
+  );
+}
+
 export function renderInline(text: string): ReactNode[] {
-  // Matches: `code`, [label](url), ***bolditalic***, **bold**, *italic* (non-space inner), ~~strike~~
+  // Matches: `code`, ![alt](url), [label](url), ***bolditalic***, **bold**, *italic* (non-space inner), ~~strike~~
   const tokenRegex =
-    /(`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\)|\*\*\*[^*\n]+\*\*\*|\*\*[^*\n]+\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*|~~[^~\n]+~~)/g;
+    /(`[^`\n]+`|!\[[^\]\n]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\)|\*\*\*[^*\n]+\*\*\*|\*\*[^*\n]+\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*|~~[^~\n]+~~)/g;
 
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
@@ -115,6 +147,15 @@ export function renderInline(text: string): ReactNode[] {
           {token.slice(1, -1)}
         </code>
       );
+    } else if (token.startsWith("![")) {
+      const imgMatch = token.match(/^!\[([^\]\n]*)\]\(([^)\s]+)\)$/);
+      if (imgMatch && (imgMatch[2].startsWith("https://") || imgMatch[2].startsWith("http://"))) {
+        nodes.push(
+          <MarkdownImage key={key++} alt={imgMatch[1]} src={imgMatch[2]} />
+        );
+      } else {
+        nodes.push(token);
+      }
     } else if (token.startsWith("[")) {
       const linkMatch = token.match(/^\[([^\]\n]+)\]\(([^)\s]+)\)$/);
       if (linkMatch && isSafeUrl(linkMatch[2])) {

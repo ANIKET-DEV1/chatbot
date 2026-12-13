@@ -1,11 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException,Request,status
-from fastapi.responses import StreamingResponse
-import anyio
 from datetime import datetime
-from backend.schemas.chat_schemas import UserInput,MessageIn,StreamEvent,MessageRole,ThreadTitleUpdate
+from backend.schemas.chat_schemas import UserInput,MessageIn,ThreadTitleUpdate
 from config.deps import get_current_user
 from ai.title_generator import get_title
-from backend.ai.graph.agent import ChatAgent
+from service.streamingService import _stream_chat_response
 from backend.repository.chat_respository import (
     add_new_thread,
     store_message,
@@ -16,7 +14,6 @@ from backend.repository.chat_respository import (
 )
 from sqlalchemy.ext.asyncio import  AsyncSession
 from database.session import get_db
-from database.database import AsyncSessionLocal
 import uuid
 chat = APIRouter(prefix="/api/model", tags=["Convesation_handle"])
 
@@ -28,45 +25,6 @@ async def load_chat(thread_id: uuid.UUID,
     data= await load_message(db=db,thread_id=thread_id,user_id=user_id,before=before)
     
     return data
-
-def _stream_chat_response(request: Request, user_message: str, thread_id: uuid.UUID, user_id: uuid.UUID) -> StreamingResponse:
-    async def sse_generator():
-        full_response: list[str] = []
-        checkpoint_id = None
-        try:
-            async for reposne_data in request.app.state.agent.stream(
-                user_message=user_message,
-                thread_id=thread_id,
-            ):
-                if reposne_data.get("type") == "thinking" and reposne_data.get("token"):
-                    yield f"data: {StreamEvent(type='thinking', content=reposne_data['token'], thread_id=thread_id).model_dump_json()}\n\n"
-                elif reposne_data.get("token"):
-                    full_response.append(reposne_data["token"])
-                    yield f"data: {StreamEvent(type='token', content=reposne_data['token'], thread_id=thread_id).model_dump_json()}\n\n"
-                if reposne_data.get("checkpoint_id"):
-                    checkpoint_id = reposne_data["checkpoint_id"]
-            yield f"data: {StreamEvent(type='done', content='', thread_id=thread_id).model_dump_json()}\n\n"
-
-        except Exception as e:
-            yield f"data: {StreamEvent(type='error', content=str(e), thread_id=thread_id).model_dump_json()}\n\n"
-
-        finally:
-            assistant_text = "".join(full_response).strip()
-            if assistant_text:
-                with anyio.CancelScope(shield=True):
-                    async with AsyncSessionLocal() as session:
-                        await store_message(
-                            db=session,
-                            message_input=MessageIn(
-                                thread_id=thread_id,
-                                role=MessageRole.ASSISTANT,
-                                content=assistant_text,
-                                checkpoint=checkpoint_id,
-                            ),
-                            user_id=user_id,
-                        )
-
-    return StreamingResponse(sse_generator(), media_type="text/event-stream")
 
 @chat.post("/chat/send/{thread_id}")
 async def continue_chat(thread_id: uuid.UUID,

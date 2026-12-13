@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MessageOut } from "../types/chat";
 import MessageBubble from "./messageBubble";
-import { BrandMark, SparkleIcon } from "./icons";
+import { BrandMark, ChevronDownIcon, SparkleIcon } from "./icons";
 
 const STARTER_PROMPTS = [
   {
@@ -42,25 +42,72 @@ export default function ChatWindow({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const isNearBottomRef = useRef<boolean>(true);
+  const prevScrollTopRef = useRef<number>(0);
+  const prevMessageCountRef = useRef<number>(0);
+  const [showScrollBtn, setShowScrollBtn] = useState<boolean>(false);
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
-    isNearBottomRef.current =
-      el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const scrolledUp = el.scrollTop < prevScrollTopRef.current - 2;
+    prevScrollTopRef.current = el.scrollTop;
+
+    if (scrolledUp && distanceFromBottom > 24) {
+      isNearBottomRef.current = false;
+    } else {
+      isNearBottomRef.current = distanceFromBottom < 48;
+    }
+
+    setShowScrollBtn(!isNearBottomRef.current && messages.length > 0);
 
     if (el.scrollTop === 0 && hasMore && !loadingOlder) {
       onLoadOlder();
     }
   };
 
-  useEffect(() => {
-    if (isNearBottomRef.current) {
-      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (e.deltaY < 0) {
+      isNearBottomRef.current = false;
+      setShowScrollBtn(messages.length > 0);
     }
-  }, [messages]);
+  };
+
+  const scrollToBottom = (smooth = true) => {
+    const el = containerRef.current;
+    if (!el) return;
+    isNearBottomRef.current = true;
+    setShowScrollBtn(false);
+    if (smooth) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
+  };
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const isNewMessage = messages.length > prevMessageCountRef.current;
+    prevMessageCountRef.current = messages.length;
+
+    if (isNearBottomRef.current) {
+      // Instant scroll during streaming so smooth animations never fight user scroll-up
+      el.scrollTop = el.scrollHeight;
+      prevScrollTopRef.current = el.scrollTop;
+    } else if (isNewMessage && isStreaming) {
+      setShowScrollBtn(true);
+    }
+  }, [messages, isStreaming]);
 
   return (
-    <div ref={containerRef} className="chat-window" onScroll={handleScroll}>
+    <div className="chat-window-wrap">
+      <div
+        ref={containerRef}
+        className="chat-window"
+        onScroll={handleScroll}
+        onWheel={handleWheel}
+      >
       <div className="chat-window-inner">
         {hasMore && (
           <div className="load-older-wrap">
@@ -114,6 +161,19 @@ export default function ChatWindow({
 
         <div ref={bottomRef} />
       </div>
+      </div>
+
+      {showScrollBtn && (
+        <button
+          type="button"
+          className="scroll-bottom-btn"
+          onClick={() => scrollToBottom(true)}
+          aria-label="Scroll to bottom"
+          title="Scroll to bottom"
+        >
+          <ChevronDownIcon className="icon-16" />
+        </button>
+      )}
     </div>
   );
 }
