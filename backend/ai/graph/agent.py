@@ -58,9 +58,9 @@ class ChatAgent:
         response = await llm_with_tools.ainvoke([SYSTEM_PROMPT, *trimmed])
         return {'messages': [response]}
     
-    async def stream(self, user_message: str, thread_id: uuid.UUID):
+    async def stream(self, user_message: str, thread_id: uuid.UUID,user_id:uuid.UUID):
     # streams tokens, thinking, interrupts, and final checkpoint_id
-        config = {"configurable": {"thread_id": str(thread_id)}}
+        config = {"configurable": {"thread_id": str(thread_id),"user_id":str(user_id)}}
         initial_state = {"messages": [HumanMessage(content=user_message)]}
         
         async for chunk,metadata in self.workflow.astream(

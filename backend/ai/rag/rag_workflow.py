@@ -44,3 +44,4 @@ async def ingest_pdf(
 
     await vector_store.aadd_documents(documents=chunks, ids=ids)
     return len(chunks)
+

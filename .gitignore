@@ -41,4 +41,5 @@ checkpoint.db-wal
 # Local RAG & File Storage
 storage/
 uploads/
-chroma_db/
+chroma_db/*
+backend/chroma_db/*

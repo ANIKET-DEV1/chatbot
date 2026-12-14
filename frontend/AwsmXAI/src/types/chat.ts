@@ -8,9 +8,17 @@ export interface StreamEvent {
   thread_id: string;
 }
 
+export interface AttachedFileMeta {
+  doc_id?: string;
+  filename: string;
+  status: string;
+  chunk_count?: number;
+}
+
 export interface UserInput {
   message: string;
-  role?: MessageRole | null ;
+  role?: MessageRole | null;
+  attached_files?: AttachedFileMeta[];
 }
 
 export interface ThreadOut {

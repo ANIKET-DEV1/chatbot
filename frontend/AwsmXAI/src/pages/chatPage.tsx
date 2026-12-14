@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import chatService from "../service/chatService";
+import documentService from "../service/documentService";
 import type { MessageOut, ThreadOut } from "../types/chat";
+import type { DocumentOut } from "../types/document";
 import Sidebar from "../components/sidebar";
 import ChatWindow from "../components/chatwindow";
 import ChatInput from "../components/chatInput";
@@ -25,6 +27,9 @@ export default function ChatPage() {
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
+
+  const [documents, setDocuments] = useState<DocumentOut[]>([]);
+  const [isUploading, setIsUploading] = useState<boolean>(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const skipNextLoadRef = useRef<boolean>(false);
@@ -109,6 +114,50 @@ export default function ChatPage() {
     };
   }, [activeThreadId]);
 
+  // Load documents for the active thread (or user-level docs on new chat)
+  useEffect(() => {
+    let active = true;
+    documentService
+      .list(activeThreadId)
+      .then((docs) => {
+        if (active) setDocuments(docs);
+      })
+      .catch(() => {
+        // Ignore document list errors silently on initial load
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeThreadId]);
+
+  // Poll indexing status for any processing documents
+  useEffect(() => {
+    const pending = documents.filter((d) => d.status === "processing");
+    if (pending.length === 0) return;
+
+    let active = true;
+    const timer = setInterval(async () => {
+      const results = await Promise.allSettled(
+        pending.map((d) => documentService.getStatus(d.doc_id))
+      );
+      if (!active) return;
+
+      setDocuments((prev) =>
+        prev.map((doc) => {
+          const idx = pending.findIndex((p) => p.doc_id === doc.doc_id);
+          if (idx === -1) return doc;
+          const res = results[idx];
+          return res.status === "fulfilled" ? res.value : doc;
+        })
+      );
+    }, 2000);
+
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [documents]);
+
   const handleLoadOlder = async () => {
     if (!activeThreadId || !hasMore || !lastCreatedAt || loadingOlder) return;
     setLoadingOlder(true);
@@ -174,6 +223,62 @@ export default function ChatPage() {
       }
     } catch {
       setError("Failed to delete conversation");
+    }
+  };
+
+  const handleUploadFiles = async (fileList: FileList) => {
+    const files = Array.from(fileList);
+    const pdfs = files.filter((f) => f.name.toLowerCase().endsWith(".pdf"));
+
+    if (pdfs.length !== files.length) {
+      setError("Only PDF files are supported.");
+      if (pdfs.length === 0) return;
+    }
+
+    setIsUploading(true);
+    try {
+      const results = await Promise.allSettled(
+        pdfs.map((file) => documentService.upload(file, activeThreadId))
+      );
+
+      const uploaded: DocumentOut[] = [];
+      let failedCount = 0;
+
+      for (const res of results) {
+        if (res.status === "fulfilled") {
+          uploaded.push({
+            doc_id: res.value.doc_id,
+            thread_id: activeThreadId,
+            filename: res.value.filename,
+            status: res.value.status,
+            chunk_count: 0,
+          });
+        } else {
+          failedCount++;
+        }
+      }
+
+      if (uploaded.length > 0) {
+        setDocuments((prev) => [...uploaded, ...prev]);
+      }
+      if (failedCount > 0) {
+        setError(
+          failedCount === 1
+            ? "Failed to upload document."
+            : `Failed to upload ${failedCount} documents.`
+        );
+      }
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleDeleteDocument = async (docId: string) => {
+    try {
+      await documentService.remove(docId);
+      setDocuments((prev) => prev.filter((d) => d.doc_id !== docId));
+    } catch {
+      setError("Failed to delete document");
     }
   };
 
@@ -247,17 +352,27 @@ export default function ChatPage() {
       },
     };
 
+    const attachedFiles =
+      documents.length > 0
+        ? documents.map((d) => ({
+            doc_id: d.doc_id,
+            filename: d.filename,
+            status: d.status,
+            chunk_count: d.chunk_count,
+          }))
+        : undefined;
+
     try {
       if (activeThreadId) {
         await chatService.streamContinueChat(
           activeThreadId,
-          { message: text, role: "user" },
+          { message: text, role: "user", attached_files: attachedFiles },
           callbacks,
           controller.signal
         );
       } else {
         await chatService.streamNewChat(
-          { message: text, role: "user" },
+          { message: text, role: "user", attached_files: attachedFiles },
           callbacks,
           controller.signal
         );
@@ -340,6 +455,10 @@ export default function ChatPage() {
           onSubmit={() => sendMessage(input)}
           onStop={handleStop}
           isStreaming={isStreaming}
+          documents={documents}
+          isUploading={isUploading}
+          onUploadFiles={handleUploadFiles}
+          onDeleteDocument={handleDeleteDocument}
         />
       </main>
     </div>

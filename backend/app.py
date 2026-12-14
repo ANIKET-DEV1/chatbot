@@ -11,7 +11,7 @@ import json
 from ai.graph.agent import ChatAgent
 from ai.graph.nodes import Nodes
 from ai.llm import LLMFactory
-from ai.tools.search_tools import web_search
+from ai.tools.search_tools import web_search,search_documents
 from config import deps
 from config.config import get_app
 from models import model
@@ -31,7 +31,7 @@ async def lifespan(app: FastAPI):
             checkpointer=checkpointer,
             llm_factory=LLMFactory(system.MODEL,system.EMBED_MODEL,system.MODEL_URL),
             nodes=Nodes(),
-            safe_tools=[web_search],
+            safe_tools=[web_search,search_documents],
             sensitive_tools=[],
         )
         yield

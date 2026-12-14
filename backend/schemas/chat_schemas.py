@@ -9,9 +9,17 @@ class StreamEvent(BaseModel):
     content: str = Field(default="")
     thread_id: uuid.UUID
 
+class AttachedFileMeta(BaseModel):
+    doc_id: Optional[str] = None
+    filename: str
+    status: str = "ready"
+    chunk_count: int = 0
+
+
 class UserInput(BaseModel):
     message: str = Field(..., min_length=1)
     role: MessageRole | None = MessageRole.USER
+    attached_files: Optional[list[AttachedFileMeta]] = None
 
 class ThreadOut(BaseModel):
     id: uuid.UUID

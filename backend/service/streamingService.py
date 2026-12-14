@@ -16,6 +16,7 @@ def _stream_chat_response(request: Request, user_message: str, thread_id: uuid.U
             async for reposne_data in request.app.state.agent.stream(
                 user_message=user_message,
                 thread_id=thread_id,
+                user_id=user_id
             ):
                 if reposne_data.get("type") == "thinking" and reposne_data.get("token"):
                     yield f"data: {StreamEvent(type='thinking', content=reposne_data['token'], thread_id=thread_id).model_dump_json()}\n\n"
