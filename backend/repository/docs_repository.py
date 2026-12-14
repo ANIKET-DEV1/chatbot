@@ -94,7 +94,10 @@ async def list_user_docs(
 ) -> list[Document]:
     stmt = select(models.Document).where(models.Document.user_id == user_id)
     if thread_id is not None:
-        stmt = stmt.where(models.Document.thread_id == thread_id)
+        stmt = stmt.where(
+            (models.Document.thread_id == thread_id)
+            | (models.Document.thread_id.is_(None))
+        )
     stmt = stmt.order_by(models.Document.created_at.desc())
     result = await db.execute(stmt)
     return list(result.scalars().all())

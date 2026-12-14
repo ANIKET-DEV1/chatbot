@@ -259,7 +259,15 @@ export default function ChatPage() {
       }
 
       if (uploaded.length > 0) {
-        setDocuments((prev) => [...uploaded, ...prev]);
+        setDocuments((prev) => {
+          const merged = [...uploaded, ...prev];
+          const seen = new Set<string>();
+          return merged.filter((d) => {
+            if (seen.has(d.doc_id)) return false;
+            seen.add(d.doc_id);
+            return true;
+          });
+        });
       }
       if (failedCount > 0) {
         setError(

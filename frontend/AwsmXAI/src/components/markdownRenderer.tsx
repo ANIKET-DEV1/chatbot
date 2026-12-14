@@ -126,9 +126,10 @@ function MarkdownImage({ alt, src }: { alt: string; src: string }) {
 }
 
 export function renderInline(text: string): ReactNode[] {
-  // Matches: `code`, ![alt](url), [label](url), ***bolditalic***, **bold**, *italic* (non-space inner), ~~strike~~
+  // Linear-time token matcher (no lookbehind backtracking):
+  // `code`, <br>, ![alt](url), [label](url), ***bolditalic***, **bold**, *italic*, ~~strike~~
   const tokenRegex =
-    /(`[^`\n]+`|!\[[^\]\n]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\)|\*\*\*[^*\n]+\*\*\*|\*\*[^*\n]+\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*|~~[^~\n]+~~)/g;
+    /(`[^`\n]+`|<br\s*\/?>|!\[[^\]\n]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\)|\*\*\*[^*\n]+\*\*\*|\*\*(?:[^*\n]|\*(?!\*))+\*\*|\*[^*\n]+\*|~~[^~\n]+~~)/gi;
 
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
@@ -147,6 +148,8 @@ export function renderInline(text: string): ReactNode[] {
           {token.slice(1, -1)}
         </code>
       );
+    } else if (/^<br\s*\/?>$/i.test(token)) {
+      nodes.push(<br key={key++} />);
     } else if (token.startsWith("![")) {
       const imgMatch = token.match(/^!\[([^\]\n]*)\]\(([^)\s]+)\)$/);
       if (imgMatch && (imgMatch[2].startsWith("https://") || imgMatch[2].startsWith("http://"))) {
@@ -186,13 +189,18 @@ export function renderInline(text: string): ReactNode[] {
     } else if (token.startsWith("***") && token.endsWith("***")) {
       nodes.push(
         <strong key={key++}>
-          <em>{token.slice(3, -3)}</em>
+          <em>{renderInline(token.slice(3, -3))}</em>
         </strong>
       );
     } else if (token.startsWith("**") && token.endsWith("**")) {
-      nodes.push(<strong key={key++}>{token.slice(2, -2)}</strong>);
+      nodes.push(<strong key={key++}>{renderInline(token.slice(2, -2))}</strong>);
     } else if (token.startsWith("*") && token.endsWith("*")) {
-      nodes.push(<em key={key++}>{token.slice(1, -1)}</em>);
+      const inner = token.slice(1, -1);
+      if (inner.startsWith(" ") || inner.endsWith(" ")) {
+        nodes.push(token);
+      } else {
+        nodes.push(<em key={key++}>{inner}</em>);
+      }
     } else if (token.startsWith("~~") && token.endsWith("~~")) {
       nodes.push(<del key={key++}>{token.slice(2, -2)}</del>);
     } else {
@@ -524,16 +532,17 @@ export default function MarkdownRenderer({
   content: string;
   isStreaming?: boolean;
 }) {
+  const normalized = content.replace(/\r\n/g, "\n");
   // Split by fenced code blocks (supports unclosed trailing code fence while streaming)
   const nodes: ReactNode[] = [];
-  const fenceRegex = /```([\w-]*)\n([\s\S]*?)(?:```|$)/g;
+  const fenceRegex = /```([\w-]*)[ \t]*\n([\s\S]*?)(?:```|$)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let segKey = 0;
 
-  while ((match = fenceRegex.exec(content)) !== null) {
+  while ((match = fenceRegex.exec(normalized)) !== null) {
     if (match.index > lastIndex) {
-      const before = content.slice(lastIndex, match.index);
+      const before = normalized.slice(lastIndex, match.index);
       nodes.push(...renderMarkdownBlocks(before, `seg-${segKey++}`));
     }
 
@@ -563,9 +572,9 @@ export default function MarkdownRenderer({
     lastIndex = match.index + match[0].length;
   }
 
-  if (lastIndex < content.length) {
+  if (lastIndex < normalized.length) {
     nodes.push(
-      ...renderMarkdownBlocks(content.slice(lastIndex), `seg-${segKey++}`)
+      ...renderMarkdownBlocks(normalized.slice(lastIndex), `seg-${segKey++}`)
     );
   }
 

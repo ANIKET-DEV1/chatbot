@@ -12,24 +12,43 @@ from repository.chat_respository import (
     update_thread_title,
     delete_thread,
 )
+from repository.docs_repository import list_user_docs
 from sqlalchemy.ext.asyncio import  AsyncSession
 from database.session import get_db
 import uuid
 chat = APIRouter(prefix="/api/model", tags=["Convesation_handle"])
 
 
-def _build_llm_prompt(user_input: UserInput) -> str:
-    if not user_input.attached_files:
+async def _build_llm_prompt(
+    user_input: UserInput,
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    thread_id: uuid.UUID,
+) -> str:
+    seen: dict[str, str] = {}
+
+    db_docs = await list_user_docs(db=db, user_id=user_id, thread_id=thread_id)
+    for doc in db_docs:
+        key = str(doc.id)
+        status_val = doc.status.value if hasattr(doc.status, "value") else str(doc.status)
+        if doc.chunk_count > 0:
+            seen[key] = f'"{doc.filename}" ({doc.chunk_count} chunks, status: {status_val})'
+        else:
+            seen[key] = f'"{doc.filename}" (status: {status_val})'
+
+    if user_input.attached_files:
+        for f in user_input.attached_files:
+            key = f.doc_id or f.filename
+            if key not in seen:
+                if f.chunk_count > 0:
+                    seen[key] = f'"{f.filename}" ({f.chunk_count} chunks, status: {f.status})'
+                else:
+                    seen[key] = f'"{f.filename}" (status: {f.status})'
+
+    if not seen:
         return user_input.message
 
-    parts: list[str] = []
-    for f in user_input.attached_files:
-        if f.chunk_count > 0:
-            parts.append(f'"{f.filename}" ({f.chunk_count} chunks, status: {f.status})')
-        else:
-            parts.append(f'"{f.filename}" (status: {f.status})')
-
-    manifest = f"[Attached files: {', '.join(parts)}]"
+    manifest = f"[Attached files: {', '.join(seen.values())}]"
     return f"{manifest}\n\n{user_input.message}"
 
 @chat.get("/chat/{thread_id}")
@@ -57,7 +76,8 @@ async def continue_chat(thread_id: uuid.UUID,
         message_input=message,
         user_id=user_id
     )
-    return _stream_chat_response(request, _build_llm_prompt(userInput), thread_id, user_id)
+    prompt = await _build_llm_prompt(userInput, db=db, user_id=user_id, thread_id=thread_id)
+    return _stream_chat_response(request, prompt, thread_id, user_id)
 
 @chat.post("/chat")
 async def new_chat(userInput:UserInput,
@@ -84,7 +104,8 @@ async def new_chat(userInput:UserInput,
         message_input=message,
         user_id=user_id
     )
-    return _stream_chat_response(request, _build_llm_prompt(userInput), get_thread_data.id, user_id)
+    prompt = await _build_llm_prompt(userInput, db=db, user_id=user_id, thread_id=get_thread_data.id)
+    return _stream_chat_response(request, prompt, get_thread_data.id, user_id)
 
 @chat.get("/conversation")
 async def load_conversation(user_id:uuid.UUID=Depends(get_current_user),db:AsyncSession=Depends(get_db)):
